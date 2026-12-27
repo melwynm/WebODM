@@ -609,6 +609,16 @@ class TaskNestedView(APIView):
         return task
 
 
+def safe_content_disposition(content_type, content_disposition):
+    """
+    Assets can come from user uploads. Never let the browser render those that
+    can contain scripts (HTML, SVG, XML) as they would run with the user's session.
+    """
+    if content_type == 'text/html' or content_type.endswith('xml'):
+        return 'attachment'
+    return content_disposition
+
+
 def download_file_response(request, filePath, content_disposition, download_filename=None):
     filename = os.path.basename(filePath)
     if download_filename is None: 
@@ -626,7 +636,8 @@ def download_file_response(request, filePath, content_disposition, download_file
                                 content_type=(mimetypes.guess_type(filename)[0] or "application/zip"))
 
     response['Content-Type'] = mimetypes.guess_type(filename)[0] or "application/zip"
-    response['Content-Disposition'] = "{}; filename={}".format(content_disposition, download_filename)
+    response['X-Content-Type-Options'] = 'nosniff'
+    response['Content-Disposition'] = "{}; filename={}".format(safe_content_disposition(response['Content-Type'], content_disposition), download_filename)
     response['Content-Length'] = filesize
 
     # For testing
@@ -644,7 +655,8 @@ def download_file_stream(request, stream, content_disposition, download_filename
     response = StreamingHttpResponse(stream, content_type=(mimetypes.guess_type(download_filename)[0] or "application/zip"))
 
     response['Content-Type'] = mimetypes.guess_type(download_filename)[0] or "application/zip"
-    response['Content-Disposition'] = "{}; filename={}".format(content_disposition, download_filename)
+    response['X-Content-Type-Options'] = 'nosniff'
+    response['Content-Disposition'] = "{}; filename={}".format(safe_content_disposition(response['Content-Type'], content_disposition), download_filename)
     response['Content-Length'] = len(stream)
 
     # For testing

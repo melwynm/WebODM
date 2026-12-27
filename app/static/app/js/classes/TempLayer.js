@@ -1,5 +1,6 @@
 import shp from 'shpjs';
 import { _, interpolate } from './gettext';
+import Utils from './Utils';
 
 export function addTempLayer(file, cb) {
   let maxSize = 5242880;
@@ -72,7 +73,7 @@ export function addTempLayer(file, cb) {
           if (feature.properties) {
             if (feature.properties) {
               layer.bindPopup(Object.keys(feature.properties).map(function (k) {
-                return "<strong>" + k + ":</strong> " + feature.properties[k];
+                return "<strong>" + Utils.escapeHtml(k) + ":</strong> " + Utils.escapeHtml(feature.properties[k]);
               }).join("<br />"), {
                   maxHeight: 200
                 });

@@ -226,7 +226,7 @@ _('Example:'),
           color: "#fcfcff", //ff9e67
           fillColor: "#4b96f3",
           weight: 1.5,
-        }).bindPopup(exif.image.name);
+        }).bindPopup(Utils.escapeHtml(exif.image.name));
         layer.feature = layer.feature || {};
         layer.feature.type = "Feature";
         layer.feature.properties = layer.feature.properties || {};
@@ -636,7 +636,7 @@ _('Example:'),
       color: "#808f9b",
       fillColor: "#808f9b",
       fillOpacity: 0.2
-    }).bindPopup(task.name).addTo(this.map);
+    }).bindPopup(Utils.escapeHtml(task.name)).addTo(this.map);
 
     this.alignPoly.bringToBack();
     this.map.fitBounds(this.alignPoly.getBounds());
