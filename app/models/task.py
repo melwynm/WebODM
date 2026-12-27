@@ -58,6 +58,9 @@ logger = logging.getLogger('app.logger')
 redis_client = redis.Redis.from_url(settings.CELERY_BROKER_URL)
 
 
+class InvalidChunkException(Exception):
+    pass
+
 class TaskInterruptedException(Exception):
     pass
 
@@ -1578,11 +1581,27 @@ class Task(models.Model):
             if not os.path.exists(tp):
                 os.makedirs(tp, exist_ok=True)
 
+            dst_path = self.get_image_path(name)
+
             if chunk_info is not None:
                 if os.path.isfile(chunk_info['tmp_upload_file']) and chunk_info['chunk_index'] == 0:
                     os.unlink(chunk_info['tmp_upload_file'])
-                
-                with open(chunk_info['tmp_upload_file'], 'ab') as fd:
+
+                # Clients retry a chunk when the response gets lost, so the
+                # same chunk can be received more than once
+                is_last_chunk = chunk_info['chunk_index'] + 1 >= chunk_info['total_chunk_count']
+                if is_last_chunk and not os.path.isfile(chunk_info['tmp_upload_file']) and \
+                    os.path.isfile(dst_path) and os.path.getsize(dst_path) == chunk_info['byte_offset'] + file.size:
+                    # Upload was already completed
+                    uploaded[name] = os.path.getsize(dst_path)
+                    continue
+
+                received = os.path.getsize(chunk_info['tmp_upload_file']) if os.path.isfile(chunk_info['tmp_upload_file']) else 0
+                if chunk_info['byte_offset'] > received:
+                    raise InvalidChunkException("Missing data before chunk {}".format(chunk_info['chunk_index']))
+
+                # Write at the offset ("ab" would ignore it and append)
+                with open(chunk_info['tmp_upload_file'], 'r+b' if received > 0 else 'wb') as fd:
                     fd.seek(chunk_info['byte_offset'])
                     if isinstance(file, InMemoryUploadedFile):
                         for chunk in file.chunks():
@@ -1593,8 +1612,6 @@ class Task(models.Model):
                 
                 if chunk_info['chunk_index'] + 1 < chunk_info['total_chunk_count']:
                     continue # will wait for next chunk
-
-            dst_path = self.get_image_path(name)
 
             if chunk_info is not None:
                 if chunk_info['tmp_upload_file'] is not None and os.path.isfile(chunk_info['tmp_upload_file']):

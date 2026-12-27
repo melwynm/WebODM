@@ -31,6 +31,7 @@ from rest_framework.views import APIView
 from django.db.models import Q
 
 from app import models, pending_actions
+from app.models.task import InvalidChunkException
 from nodeodm import status_codes
 from nodeodm.models import ProcessingNode
 from worker import tasks as worker_tasks
@@ -468,8 +469,13 @@ class TaskViewSet(viewsets.ViewSet):
             except ValueError:
                 raise exceptions.ValidationError(detail="chunkIndex is not an int")
             
+            # The uuid is used to build a path
+            uuid = re.sub('[^0-9a-zA-Z-]+', "", uuid)
+            if not uuid or chunk_index < 0 or byte_offset < 0:
+                raise exceptions.ValidationError(detail="Invalid chunk")
+
             chunk_info = {
-                'uuid': re.sub('[^0-9a-zA-Z-]+', "", uuid),
+                'uuid': uuid,
                 'chunk_index': chunk_index,
                 'byte_offset': byte_offset,
                 'total_chunk_count': total_chunk_count,
@@ -481,7 +487,11 @@ class TaskViewSet(viewsets.ViewSet):
         # if random.random() < 0.5:
         #     raise exceptions.ValidationError(detail=_("Random upload failure for testing"))
 
-        uploaded = task.handle_images_upload(files, chunk_info)
+        try:
+            uploaded = task.handle_images_upload(files, chunk_info)
+        except InvalidChunkException as e:
+            raise exceptions.ValidationError(detail=str(e))
+
         if len(uploaded) > 0:
             task.images_count = len(task.scan_images())
             # Update other parameters such as processing node, task name, etc.
