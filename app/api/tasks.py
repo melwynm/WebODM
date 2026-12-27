@@ -165,6 +165,31 @@ def convert_vector_asset(request, task, asset, export_format):
     response.close = cleanup
     return response
 
+def check_task_relations(request, task=None):
+    """
+    Check that a user has access to the project and processing node
+    that a create/update/upload request wants to assign to a task
+    """
+    if 'project' in request.data:
+        try:
+            get_and_check_project(request, request.data['project'], ('change_project', ), defer=True)
+        except (exceptions.NotFound, ValueError, TypeError):
+            raise exceptions.PermissionDenied()
+
+    node_id = request.data.get('processing_node')
+    if node_id not in (None, ''):
+        # Keeping the current node is always fine (e.g. the task's project was shared by another user)
+        if task is not None and str(task.processing_node_id) == str(node_id):
+            return
+
+        try:
+            node = ProcessingNode.objects.get(pk=node_id)
+        except (ObjectDoesNotExist, ValueError, TypeError):
+            node = None
+
+        if node is None or not request.user.has_perm('view_processingnode', node):
+            raise exceptions.ValidationError({'processing_node': [_("Processing node does not exist")]})
+
 class TaskIDsSerializer(serializers.BaseSerializer):
     def to_representation(self, obj):
         return obj.id
@@ -233,7 +258,7 @@ class TaskSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Task
         exclude = ('orthophoto_extent', 'dsm_extent', 'dtm_extent', )
-        read_only_fields = ('processing_time', 'status', 'last_error', 'created_at', 'completed_at', 'pending_action', 'available_assets', 'size', )
+        read_only_fields = ('uuid', 'import_url', 'processing_time', 'status', 'last_error', 'created_at', 'completed_at', 'pending_action', 'available_assets', 'size', )
 
 class TaskViewSet(viewsets.ViewSet):
     """
@@ -424,6 +449,8 @@ class TaskViewSet(viewsets.ViewSet):
         except (ObjectDoesNotExist, ValidationError):
             raise exceptions.NotFound()
 
+        check_task_relations(request, task)
+
         files = flatten_files(request.FILES)
         if len(files) == 0:
             raise exceptions.ValidationError(detail=_("No files uploaded"))
@@ -483,6 +510,7 @@ class TaskViewSet(viewsets.ViewSet):
     
     def create(self, request, project_pk=None):
         project = get_and_check_project(request, project_pk, ('change_project', ))
+        check_task_relations(request)
 
         # Check if an alignment field is set to a valid task
         # this means a user wants to align this task with another
@@ -537,12 +565,8 @@ class TaskViewSet(viewsets.ViewSet):
         except (ObjectDoesNotExist, ValidationError):
             raise exceptions.NotFound()
 
-        # Check that a user has access to reassign a project
-        if 'project' in request.data:
-            try:
-                get_and_check_project(request, request.data['project'], ('change_project', ))
-            except exceptions.NotFound:
-                raise exceptions.PermissionDenied()
+        # Check that a user has access to reassign a project or processing node
+        check_task_relations(request, task)
 
         serializer = TaskSerializer(task, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)

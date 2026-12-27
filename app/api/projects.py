@@ -55,6 +55,11 @@ class ProjectSerializer(serializers.ModelSerializer):
             if task.status in [status_codes.QUEUED, status_codes.RUNNING]
         ])
 
+    def update(self, instance, validated_data):
+        # The owner is set on creation, editing a project must not transfer its ownership
+        validated_data.pop('owner', None)
+        return super().update(instance, validated_data)
+
     class Meta:
         model = models.Project
         exclude = ('deleting', )

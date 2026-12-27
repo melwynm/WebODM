@@ -2,6 +2,7 @@ from django.db import transaction
 from rest_framework import permissions
 from rest_framework import serializers, viewsets
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from rest_framework import status, exceptions
 from rest_framework.filters import OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
@@ -46,8 +47,15 @@ class PresetViewSet(viewsets.ModelViewSet):
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+    def perform_update(self, serializer):
+        # System presets are shared by all users (must use admin backend)
+        if serializer.instance.system:
+            raise exceptions.PermissionDenied()
+
+        serializer.save()
+
     def destroy(self, request, pk=None):
-        preset = Preset.objects.get(pk=pk)
+        preset = get_object_or_404(Preset, pk=pk)
 
         # Only owners can delete their own presets (except superusers)
         if preset.owner != request.user and not request.user.is_superuser:
