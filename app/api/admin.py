@@ -2,20 +2,40 @@ from django.contrib.auth.models import User, Group
 from app.models import Profile
 from rest_framework import serializers, viewsets, generics, status, exceptions
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAdminUser
+from rest_framework.permissions import BasePermission, IsAdminUser
 from rest_framework.response import Response
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.hashers import make_password
 from app import models
 
+class IsSuperUser(BasePermission):
+    """
+    Users and groups carry permissions (including is_superuser), so being
+    a staff member is not enough to manage them.
+    """
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_active and request.user.is_superuser)
+
 class UserSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, required=False, trim_whitespace=False)
+
+    def create(self, validated_data):
+        # A missing password creates a user that cannot login with a password
+        validated_data['password'] = make_password(validated_data.get('password'))
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        if 'password' in validated_data:
+            validated_data['password'] = make_password(validated_data['password'])
+        return super().update(instance, validated_data)
+
     class Meta:
         model  = User
         fields = '__all__' 
 
 class AdminUserViewSet(viewsets.ModelViewSet):
     serializer_class = UserSerializer
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsSuperUser]
 
     def get_queryset(self):
         queryset = User.objects.all()
@@ -24,15 +44,6 @@ class AdminUserViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(email=email)
         return queryset
 
-    def create(self, request):
-        data = request.data.copy()
-        password = data.get('password')
-        data['password'] = make_password(password)
-        user = UserSerializer(data=data)
-        user.is_valid(raise_exception=True)
-        user.save()
-        return Response(user.data, status=status.HTTP_201_CREATED)
-
 class GroupSerializer(serializers.ModelSerializer):
     class Meta:
         model  = Group
@@ -40,7 +51,7 @@ class GroupSerializer(serializers.ModelSerializer):
 
 class AdminGroupViewSet(viewsets.ModelViewSet):
     serializer_class = GroupSerializer
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsSuperUser]
 
     def get_queryset(self):
         queryset = Group.objects.all()

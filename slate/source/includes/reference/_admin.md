@@ -32,7 +32,7 @@ This API can only be used by admin users.
 Field | Type | Description
 ----- | ---- | -----------
 id | int | Unique identifier
-password | string | Password
+password | string | Password (write only, never returned)
 last_login | string | Last login date and time
 is_superuser | bool | If user is superuser then true
 username | string | User name

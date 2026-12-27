@@ -50,7 +50,7 @@ class TestApi(BootTestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data['username'], user.username)
         self.assertEqual(res.data['email'], user.email)
-        self.assertEqual(res.data['password'], user.password)
+        self.assertFalse('password' in res.data)
         self.assertTrue(check_password('test999', user.password))
 
         # Can update user
@@ -58,10 +58,11 @@ class TestApi(BootTestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         user = User.objects.filter(id=created_user_id).first()
         self.assertTrue(user != None and (not user.is_superuser))
+        self.assertTrue(check_password('test888', user.password))
         res = client.get('/api/admin/users/{}/'.format(created_user_id)) # ReGet user
         self.assertEqual(res.data['username'], user.username)
         self.assertEqual(res.data['email'], user.email)
-        self.assertEqual(res.data['password'], user.password)
+        self.assertFalse('password' in res.data)
 
         # Can find user by email
         res = client.get('/api/admin/users/?email=testuser888@test.com')
@@ -114,6 +115,32 @@ class TestApi(BootTestCase):
         res = client.delete('/api/admin/users/{}/'.format(user.id))
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
 
+
+    def test_staff_cannot_manage_users(self):
+        User.objects.create_user(username='teststaff', password='test1234', is_staff=True)
+        client = APIClient()
+        client.login(username='teststaff', password='test1234')
+
+        res = client.post('/api/admin/users/', {'username': 'escalated', 'password': 'test999', 'is_superuser': True})
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(User.objects.filter(username='escalated').exists())
+
+        res = client.post('/api/admin/groups/', {'name': 'Escalated', 'permissions': [53, 54]})
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_patch_password(self):
+        user = User.objects.get(username='testuser')
+        client = APIClient()
+        client.login(username='testsuperuser', password='test1234')
+
+        res = client.patch('/api/admin/users/{}/'.format(user.id), {'password': ' changed1 '})
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(APIClient().login(username='testuser', password=' changed1 '))
+
+        # Other fields can be changed without affecting the password
+        res = client.patch('/api/admin/users/{}/'.format(user.id), {'first_name': 'Test'})
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(APIClient().login(username='testuser', password=' changed1 '))
 
     def test_group(self):
         ##
