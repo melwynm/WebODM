@@ -275,10 +275,12 @@ LOGGING = {
 LOGIN_REDIRECT_URL = '/dashboard/'
 LOGIN_URL = '/login/'
 
-# CORS (very relaxed settings, users might want to change this in production)
+# CORS: any website can call the API with a token, but not with the session cookies
+# of a visitor. To allow cookies, list the trusted websites in CORS_ORIGIN_WHITELIST,
+# set CORS_ORIGIN_ALLOW_ALL = False and CORS_ALLOW_CREDENTIALS = True.
 CORS_ORIGIN_ALLOW_ALL = True
-CORS_ALLOW_CREDENTIALS = True
-SESSION_COOKIE_SAMESITE = None
+CORS_ALLOW_CREDENTIALS = False
+SESSION_COOKIE_SAMESITE = 'Lax'
 
 # File uploads
 MEDIA_ROOT = os.path.join(BASE_DIR, 'app', 'media')

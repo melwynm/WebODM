@@ -5,6 +5,7 @@ from django.shortcuts import render
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django import forms
+from django.core.exceptions import PermissionDenied
 from smtplib import SMTPAuthenticationError, SMTPConnectError, SMTPDataError
 from . import email
 from . import config
@@ -42,7 +43,7 @@ class ConfigurationForm(forms.Form):
     smtp_password = forms.CharField(
         label='Password',
         max_length=100,
-        required=True
+        required=False
     )
     smtp_use_tls = forms.BooleanField(
         label='Use Transport Layer Security (TLS)',
@@ -61,6 +62,13 @@ class ConfigurationForm(forms.Form):
         label='Notify Task Removed',
         required=False,
     )
+
+    def clean_smtp_password(self):
+        # The saved password is never sent to the browser, blank means unchanged
+        password = self.cleaned_data.get('smtp_password') or config.load()['smtp_password']
+        if not password:
+            raise forms.ValidationError(_("This field is required."))
+        return password
 
     def test_settings(self, request):
         try:
@@ -90,6 +98,10 @@ class Plugin(PluginBase):
 
         @login_required
         def index(request):
+            # Settings are global and include the credentials of the mail server
+            if not request.user.is_superuser:
+                raise PermissionDenied()
+
             if request.method == "POST":
 
                 form = ConfigurationForm(request.POST)
