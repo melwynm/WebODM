@@ -634,17 +634,44 @@ class Task(models.Model):
                 if set_new_name:
                     task.name = gettext('Copy of %(task)s') % {'task': self.name}
                 task.created_at = timezone.now()
+
+                # The job on the processing node belongs to the original task:
+                # removing, canceling or restarting the copy should not affect it
+                task.uuid = ''
+                if task.status in [status_codes.QUEUED, status_codes.RUNNING]:
+                    # Will be processed as a new task
+                    task.status = None
+                    task.upload_progress = 0
+                    task.running_progress = 0
+                    task.processing_time = -1
+                if task.pending_action not in [pending_actions.IMPORT, pending_actions.RESIZE]:
+                    task.pending_action = None
+
+                # Sharing is a choice that needs to be made for each task
+                task.public = False
+                task.public_edit = False
+
                 task.save()
                 task.refresh_from_db()
 
                 logger.info("Duplicating {} to {}".format(self, task))
 
                 if os.path.isdir(self.task_path()):
+                    # Files in the data directory (console output, etc.) are modified
+                    # in place, so they cannot be shared between tasks
+                    data_dir = os.path.abspath(self.data_path())
+                    def link_or_copy(src, dst):
+                        if os.path.dirname(os.path.abspath(src)) == data_dir:
+                            shutil.copy2(src, dst)
+                        else:
+                            os.link(src, dst)
+
                     try:
                         # Try to use hard links first
-                        shutil.copytree(self.task_path(), task.task_path(), copy_function=os.link)
+                        shutil.copytree(self.task_path(), task.task_path(), copy_function=link_or_copy)
                     except Exception as e:
                         logger.warning("Cannot duplicate task using hard links, will use normal copy instead: {}".format(str(e)))
+                        shutil.rmtree(task.task_path(), ignore_errors=True)
                         shutil.copytree(self.task_path(), task.task_path())
                 else:
                     logger.warning("Task {} doesn't have folder, will skip copying".format(self))
@@ -1617,6 +1644,10 @@ class Task(models.Model):
                 if chunk_info['tmp_upload_file'] is not None and os.path.isfile(chunk_info['tmp_upload_file']):
                     shutil.move(chunk_info['tmp_upload_file'], dst_path)
             else:
+                # Duplicated tasks can share this file (hard link), do not write over it
+                if os.path.isfile(dst_path):
+                    os.unlink(dst_path)
+
                 with open(dst_path, 'wb+') as fd:
                     if isinstance(file, InMemoryUploadedFile):
                         for chunk in file.chunks():

@@ -4,6 +4,7 @@ import tempfile
 import traceback
 import json
 import socket
+import uuid
 
 import time
 from threading import Event, Thread
@@ -153,29 +154,48 @@ def setInterval(interval, func, *args):
     t.start()
     return stopped.set
 
+# Seconds after which the lock of a worker that stopped responding is released
+TASK_LOCK_TIMEOUT = 30
+
+def acquire_task_lock(lock_id, token):
+    if redis_client.set(lock_id, token, nx=True, ex=TASK_LOCK_TIMEOUT):
+        return True
+
+    # Locks always have an expiration, except those left by previous versions
+    if redis_client.ttl(lock_id) == -1:
+        redis_client.expire(lock_id, TASK_LOCK_TIMEOUT)
+    return False
+
+def owns_task_lock(lock_id, token):
+    return redis_client.get(lock_id) == token.encode('utf-8')
+
+def refresh_task_lock(lock_id, token):
+    try:
+        if owns_task_lock(lock_id, token):
+            redis_client.expire(lock_id, TASK_LOCK_TIMEOUT)
+    except redis.exceptions.RedisError as e:
+        # Try again at the next interval
+        logger.warning("Cannot refresh {}: {}".format(lock_id, str(e)))
+
+def release_task_lock(lock_id, token):
+    try:
+        if owns_task_lock(lock_id, token):
+            redis_client.delete(lock_id)
+    except redis.exceptions.RedisError:
+        # Ignore errors, the lock will expire at some point
+        pass
+
 @app.task(ignore_result=True, time_limit=settings.WORKERS_MAX_TIME_LIMIT)
 def process_task(taskId):
     lock_id = 'task_lock_{}'.format(taskId)
-    cancel_monitor = None
-    delete_lock = True
+    token = str(uuid.uuid4())
+
+    if not acquire_task_lock(lock_id, token):
+        return
+
+    cancel_monitor = setInterval(5, refresh_task_lock, lock_id, token)
 
     try:
-        task_lock_last_update = redis_client.getset(lock_id, time.time())
-        if task_lock_last_update is not None:
-            # Check if lock has expired
-            if time.time() - float(task_lock_last_update) <= 30:
-                # Locked
-                delete_lock = False
-                return
-            else:
-                # Expired
-                logger.warning("Task {} has an expired lock! This could mean that WebODM is running out of memory. Check your server configuration.".format(taskId))
-
-        # Set lock
-        def update_lock():
-            redis_client.set(lock_id, time.time())
-        cancel_monitor = setInterval(5, update_lock)
-
         try:
             task = Task.objects.get(pk=taskId)
         except ObjectDoesNotExist:
@@ -190,16 +210,8 @@ def process_task(taskId):
                     e, traceback.format_exc()))
             if settings.TESTING: raise e
     finally:
-        if cancel_monitor is not None:
-            cancel_monitor()
-
-        if delete_lock:
-            try:
-                redis_client.delete(lock_id)
-            except redis.exceptions.RedisError:
-                # Ignore errors, the lock will expire at some point
-                pass
-
+        cancel_monitor()
+        release_task_lock(lock_id, token)
 
 
 def get_pending_tasks():
