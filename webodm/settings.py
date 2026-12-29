@@ -61,7 +61,7 @@ MIGRATING = sys.argv[1:2] == ['migrate']
 WORKER_RUNNING = sys.argv[2:3] == ["worker"]
 
 # SECURITY WARNING: don't run with debug turned on a public facing server!
-DEBUG = os.environ.get('WO_DEBUG', 'YES') == 'YES' or TESTING
+DEBUG = os.environ.get('WO_DEBUG', 'NO') == 'YES' or TESTING
 DEV = os.environ.get('WO_DEV', 'NO') == 'YES' and not TESTING
 DEV_WATCH_PLUGINS = DEV and os.environ.get('WO_DEV_WATCH_PLUGINS', 'NO') == 'YES'
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = os.environ.get('WO_SSL', 'NO') == 'YES'
@@ -177,10 +177,20 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # Hook guardian
 AUTHENTICATION_BACKENDS = (
+    'app.auth.backends.LoginLimitBackend', # must be first
     'django.contrib.auth.backends.ModelBackend', # this is default
     'guardian.backends.ObjectPermissionBackend',
     'app.auth.backends.ExternalBackend',
 )
+
+# After this many failed logins for a username from the same
+# address, refuse new attempts for some time
+LOGIN_MAX_FAILURES = 10
+LOGIN_LOCKOUT_SECONDS = 5 * 60
+
+# How many processing jobs (exports, contours, etc.) can be started on public
+# tasks by a visitor that is not logged in. None for no limit.
+ANONYMOUS_JOBS_RATE = '60/hour' if not TESTING else None
 
 # Internationalization
 # https://docs.djangoproject.com/en/1.10/topics/i18n/

@@ -1,7 +1,14 @@
+import hashlib
+
 import requests
 from django.contrib.auth.backends import ModelBackend
+from django.contrib.auth.signals import user_logged_in, user_login_failed
+from django.core.cache import cache
+from django.core.exceptions import PermissionDenied
+from django.dispatch import receiver
 from django.contrib.auth.models import User
 from nodeodm.models import ProcessingNode
+from app.security import get_client_ip
 from webodm import settings
 from guardian.shortcuts import assign_perm
 import logging
@@ -101,3 +108,45 @@ class ExternalBackend(ModelBackend):
             return User.objects.get(pk=user_id)
         except User.DoesNotExist:
             return None
+
+
+def login_failures_key(request, username):
+    value = "{}|{}".format(str(username).lower(), get_client_ip(request))
+    return "login_failures_" + hashlib.sha256(value.encode('utf-8')).hexdigest()
+
+
+class LoginLimitBackend:
+    """
+    Refuses to check passwords after too many failed attempts for a username
+    from the same address. It needs to be the first backend and never
+    authenticates anyone.
+    """
+    def authenticate(self, request, username=None, password=None):
+        if cache.get(login_failures_key(request, username), 0) >= settings.LOGIN_MAX_FAILURES:
+            logger.warning("Too many failed logins for {} from {}".format(username, get_client_ip(request)))
+            raise PermissionDenied()
+        return None
+
+    def get_user(self, user_id):
+        return None
+
+
+@receiver(user_login_failed, dispatch_uid="login_limit_on_failed")
+def count_login_failure(sender, credentials, request=None, **kwargs):
+    if credentials.get('username') is None:
+        return
+
+    key = login_failures_key(request, credentials['username'])
+
+    # Attempts made while blocked do not count, or users would remain locked out
+    if not cache.add(key, 1, settings.LOGIN_LOCKOUT_SECONDS) and cache.get(key, 0) < settings.LOGIN_MAX_FAILURES:
+        try:
+            cache.incr(key)
+        except ValueError:
+            # Just expired
+            pass
+
+
+@receiver(user_logged_in, dispatch_uid="login_limit_on_logged_in")
+def clear_login_failures(sender, request, user, **kwargs):
+    cache.delete(login_failures_key(request, user.username))

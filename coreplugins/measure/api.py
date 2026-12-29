@@ -6,6 +6,7 @@ from app.api.workers import GetTaskResult, TaskResultOutputError
 from app.models import Task
 from app.plugins.views import TaskView
 from django.utils.translation import gettext_lazy as _
+from app.api.throttling import AnonJobsThrottle
 from app.plugins.worker import run_function_async
 
 from .volume import calc_volume
@@ -15,6 +16,8 @@ class VolumeRequestSerializer(serializers.Serializer):
     method = serializers.CharField(help_text="One of: [plane,triangulate,average,custom,highest,lowest]", default="triangulate", allow_blank=True)
 
 class TaskVolume(TaskView):
+    throttle_classes = (AnonJobsThrottle, )
+
     def post(self, request, pk=None):
         task = self.get_and_check_task(request, pk)
         if task.dsm_extent is None:

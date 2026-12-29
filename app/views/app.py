@@ -433,6 +433,9 @@ def _processing_node_options_view_model(available_options):
 @login_required
 def processing_node(request, processing_node_id):
     pn = get_object_or_404(ProcessingNode, pk=processing_node_id)
+    if not request.user.has_perm('view_processingnode', pn):
+        raise Http404()
+
     if not pn.update_node_info():
         messages.add_message(request, messages.constants.WARNING, _('%(node)s seems to be offline.') % {'node': pn})
 

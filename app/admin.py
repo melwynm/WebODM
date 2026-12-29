@@ -5,9 +5,10 @@ import shutil
 
 from django.contrib import admin
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect, HttpResponseNotAllowed, JsonResponse
 from django.urls import re_path, reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from guardian.admin import GuardedModelAdmin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
@@ -265,6 +266,20 @@ admin.site.register(Theme, ThemeAdmin)
 admin.site.register(PluginDatum, admin.ModelAdmin)
 
 
+def plugin_action(view):
+    """
+    Plugins run code on the server, so staff accounts cannot manage them.
+    Requiring POST protects from requests forged by other websites.
+    """
+    def wrapper(self, request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied()
+        if request.method != 'POST':
+            return HttpResponseNotAllowed(['POST'])
+        return view(self, request, *args, **kwargs)
+    return wrapper
+
+
 class PluginAdmin(admin.ModelAdmin):
     list_display = ("name", "description", "version", "author", "enabled", "plugin_actions")
     readonly_fields = ("name",)
@@ -320,6 +335,7 @@ class PluginAdmin(admin.ModelAdmin):
         ]
         return custom_urls + urls
 
+    @plugin_action
     def plugin_enable(self, request, plugin_name, *args, **kwargs):
         try:
             p = enable_plugin(plugin_name)
@@ -332,6 +348,7 @@ class PluginAdmin(admin.ModelAdmin):
 
         return HttpResponseRedirect(reverse('admin:app_plugin_changelist'))
 
+    @plugin_action
     def plugin_disable(self, request, plugin_name, *args, **kwargs):
         try:
             p = disable_plugin(plugin_name)
@@ -344,6 +361,7 @@ class PluginAdmin(admin.ModelAdmin):
 
         return HttpResponseRedirect(reverse('admin:app_plugin_changelist'))
 
+    @plugin_action
     def plugin_delete(self, request, plugin_name, *args, **kwargs):
         try:
             delete_plugin(plugin_name)
@@ -353,6 +371,7 @@ class PluginAdmin(admin.ModelAdmin):
 
         return HttpResponseRedirect(reverse('admin:app_plugin_changelist'))
 
+    @plugin_action
     def plugin_upload(self, request, *args, **kwargs):
         file = request.FILES.get('file')
         if file is not None:
@@ -410,21 +429,19 @@ class PluginAdmin(admin.ModelAdmin):
 
     def plugin_actions(self, obj):
         plugin = get_plugin_by_name(obj.name, only_active=False)
-        return format_html(
-            '<a class="button" href="{}" {}>{}</a>&nbsp;'
-            '<a class="button" href="{}" {}>{}</a>'
-            + (
-                '&nbsp;<a class="button" href="{}" onclick="return confirm(\'Are you sure you want to delete {}?\')"><i class="fa fa-trash"></i></a>' if not plugin.is_persistent() else '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;')
-            ,
-            reverse('admin:plugin-disable', args=[obj.pk]) if obj.enabled else '#',
-            'disabled' if not obj.enabled else '',
-            _('Disable'),
-            reverse('admin:plugin-enable', args=[obj.pk]) if not obj.enabled else '#',
-            'disabled' if obj.enabled else '',
-            _('Enable'),
-            reverse('admin:plugin-delete', args=[obj.pk]),
-            obj.name
-        )
+
+        # These buttons are part of the change list form, which has a CSRF token
+        button = '<button type="submit" class="button" formmethod="post" formaction="{}" {}>{}</button>'
+        actions = [
+            format_html(button, reverse('admin:plugin-disable', args=[obj.pk]), 'disabled' if not obj.enabled else '', _('Disable')),
+            format_html(button, reverse('admin:plugin-enable', args=[obj.pk]), 'disabled' if obj.enabled else '', _('Enable')),
+        ]
+        if not plugin.is_persistent():
+            actions.append(format_html(
+                '<button type="submit" class="button" formmethod="post" formaction="{}" onclick="return confirm(\'Are you sure you want to delete {}?\')"><i class="fa fa-trash"></i></button>',
+                reverse('admin:plugin-delete', args=[obj.pk]), obj.name))
+
+        return format_html_join(' ', '{}', ((a, ) for a in actions))
 
     plugin_actions.short_description = _('Actions')
     plugin_actions.allow_tags = True

@@ -844,6 +844,9 @@ class TaskBackup(TaskNestedView):
         """
         task = self.get_and_check_task(request, pk)
 
+        # Backups include the original images and logs, being public is not enough
+        check_project_perms(request, task.project)
+
         # Check and download
         try:
             asset_fs = task.get_task_backup_stream()

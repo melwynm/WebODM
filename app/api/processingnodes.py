@@ -20,6 +20,15 @@ class ProcessingNodeSerializer(serializers.ModelSerializer):
     def get_label(self, obj):
         return str(obj)
 
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+
+        # The token gives full access to the node, only show it to those who can change it
+        request = self.context.get('request')
+        if request is None or not request.user.has_perm('change_processingnode', obj):
+            data.pop('token', None)
+        return data
+
     class Meta:
         model = ProcessingNode
         fields = '__all__'

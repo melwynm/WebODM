@@ -22,6 +22,7 @@ from .hsvblend import hsv_blend
 from .hillshade import LightSource
 from .formulas import lookup_formula, get_algorithm_list, get_auto_bands
 from .tasks import TaskNestedView
+from .throttling import AnonJobsThrottle
 from app.geoutils import geom_transform_wkt_bbox
 from rest_framework import exceptions
 from rest_framework.response import Response
@@ -419,6 +420,9 @@ class Metadata(TaskNestedView):
         return Response(make_json_safe(info))
 
 
+# Largest value for @{scale}x
+MAX_TILE_SCALE = 4
+
 class Tiles(TaskNestedView):
     def get(self, request, pk=None, project_pk=None, tile_type="", z="", x="", y="", scale=1, ext=None):
         """
@@ -431,6 +435,8 @@ class Tiles(TaskNestedView):
         y = int(y)
 
         scale = int(scale)
+        if scale < 1 or scale > MAX_TILE_SCALE:
+            raise exceptions.ValidationError(_("Invalid tile size parameter"))
 
         indexes = None
         nodata = None
@@ -682,6 +688,8 @@ class Tiles(TaskNestedView):
 
 
 class Export(TaskNestedView):
+    throttle_classes = (AnonJobsThrottle, )
+
     def post(self, request, pk=None, project_pk=None, asset_type=None):
         """
         Export assets (orthophoto, DEMs, etc.) after applying scaling

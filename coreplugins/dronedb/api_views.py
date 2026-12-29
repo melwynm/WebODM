@@ -8,6 +8,7 @@ import os
 from os import listdir, path
 
 from app import models, pending_actions
+from app.api.common import check_project_perms
 from app.security import path_traversal_check
 from app.plugins.views import TaskView
 from app.plugins.worker import run_function_async, task
@@ -19,6 +20,7 @@ from coreplugins.dronedb.ddb import DEFAULT_HUB_URL, DroneDB, parse_url, verify_
 from django.dispatch import receiver
 
 from worker.celery import app
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -55,6 +57,8 @@ def to_web_protocol(registry_url):
     return registry_url.replace('ddb+unsafe://', 'http://').replace('ddb://', 'https://').rstrip('/')
 
 class CheckCredentialsTaskView(TaskView):
+    permission_classes = (IsAuthenticated, )
+
     def post(self, request):
 
         # Read form data
@@ -125,6 +129,8 @@ class FoldersTaskView(TaskView):
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 class VerifyUrlTaskView(TaskView):
+    permission_classes = (IsAuthenticated, )
+
     def post(self, request):
 
         # Read form data
@@ -160,6 +166,7 @@ class ImportDatasetTaskView(TaskView):
     def post(self, request, project_pk=None, pk=None):
                         
         task = self.get_and_check_task(request, pk)
+        check_project_perms(request, task.project, ('change_project', ))
 
         # Read form data
         ddb_url = request.data.get('ddb_url', None)

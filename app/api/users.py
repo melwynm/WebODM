@@ -10,9 +10,13 @@ class UsersList(APIView):
     def get(self, request):
         qs = User.objects.all()
 
+        # Emails are private: other users need to know the whole address to find someone by email
+        can_view_emails = request.user.is_staff or request.user.is_superuser
+
         search = self.request.query_params.get('search', None)
         if search is not None:
-            qs = qs.filter(username__istartswith=search) | qs.filter(email__istartswith=search)
+            by_email = qs.filter(email__istartswith=search) if can_view_emails else qs.filter(email__iexact=search).exclude(email='')
+            qs = qs.filter(username__istartswith=search) | by_email
             
         limit = self.request.query_params.get('limit', None)
         if limit is not None:
@@ -21,4 +25,4 @@ class UsersList(APIView):
             except ValueError:
                 raise exceptions.ValidationError(detail="Invalid query parameters")
 
-        return Response([{'username': u.username, 'email': u.email} for u in qs])
+        return Response([{'username': u.username, 'email': u.email if can_view_emails or u == request.user else ''} for u in qs])

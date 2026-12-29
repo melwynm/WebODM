@@ -4,6 +4,7 @@ import os
 from rest_framework import status
 from rest_framework.response import Response
 from app.plugins.views import TaskView, GetTaskResult, TaskResultOutputError
+from app.api.throttling import AnonJobsThrottle
 from app.plugins.worker import run_function_async
 from django.utils.translation import gettext_lazy as _
 
@@ -303,6 +304,8 @@ def detect(orthophoto, model, classes=None, crop=None, progress_callback=None):
 
 
 class TaskObjDetect(TaskView):
+    throttle_classes = (AnonJobsThrottle, )
+
     def post(self, request, pk=None):
         task = self.get_and_check_task(request, pk)
 
