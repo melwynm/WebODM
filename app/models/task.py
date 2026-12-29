@@ -652,7 +652,9 @@ class Task(models.Model):
                 task.public_edit = False
 
                 task.save()
-                task.refresh_from_db()
+
+                # Load again, as paths (e.g. console output) are set from the ID when loading
+                task = Task.objects.get(pk=task.pk)
 
                 logger.info("Duplicating {} to {}".format(self, task))
 
