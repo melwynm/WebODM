@@ -209,6 +209,7 @@ def import_files(task_id, carrier):
     from app import models
     from app.plugins import logger
     from app.security import path_traversal_check
+    from pyodm.exceptions import NodeServerError
 
     files = carrier['files']
     

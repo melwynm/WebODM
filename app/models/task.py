@@ -10,7 +10,6 @@ from zipstream.ng import ZipStream
 
 import json
 import redis
-from shlex import quote
 
 import errno
 import piexif
@@ -90,7 +89,8 @@ def validate_task_options(value):
     try:
         for option in value:
             if not option['name']: raise ValidationError("Name key not found in option")
-            if not option['value']: raise ValidationError("Value key not found in option")
+            # 0 and False are valid values
+            if option['value'] is None or option['value'] == '': raise ValidationError("Value key not found in option")
     except:
         raise ValidationError("Invalid options")
 
@@ -824,6 +824,7 @@ class Task(models.Model):
                     #       import tasks
                     logger.info("Importing task assets from {} for {}".format(self.import_url, self))
                     download_stream = requests.get(self.import_url, stream=True, timeout=10)
+                    download_stream.raise_for_status()
                     content_length = download_stream.headers.get('content-length')
                     total_length = int(content_length) if content_length is not None else None
                     downloaded = 0
@@ -843,7 +844,7 @@ class Task(models.Model):
 
                             fd.write(chunk)
 
-                except (requests.exceptions.Timeout, requests.exceptions.ConnectionError, ReadTimeoutError, requests.exceptions.MissingSchema) as e:
+                except (requests.exceptions.Timeout, requests.exceptions.ConnectionError, requests.exceptions.HTTPError, ReadTimeoutError, requests.exceptions.MissingSchema) as e:
                     raise NodeServerError(e)
 
         self.refresh_from_db()
@@ -1757,8 +1758,8 @@ class Task(models.Model):
             output_glb_tmp = output_glb + ".tmp.glb"
 
             params = ["node", glbopti_path,
-                            "--input", quote(input_glb), 
-                            "--output", quote(output_glb_tmp),
+                            "--input", input_glb, 
+                            "--output", output_glb_tmp,
                             "--texture-rescale", str(rescale)]
             if settings.TESTING:
                 params += ["--test"]

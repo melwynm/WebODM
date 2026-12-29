@@ -73,10 +73,10 @@ class Plugin(PluginBase):
                 form = ProjectForm(initial={'year': year})
 
             for i in get_projects_by_month(year):
-                list_count_projects_by_month.insert(i[0].month - 1, i[1])
+                list_count_projects_by_month[i[0].month - 1] = i[1]
 
             for i in get_tasks_by_month(year):
-                list_count_tasks_by_month.insert(i[0].month - 1, i[1])
+                list_count_tasks_by_month[i[0].month - 1] = i[1]
 
             template_args = {
                 'form': form,

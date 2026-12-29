@@ -5,7 +5,6 @@ import shutil
 import rasterio
 import re
 import subprocess
-from pipes import quote
 from rio_cogeo.cogeo import cog_validate, cog_translate
 from rio_tiler.utils import has_alpha_band
 from webodm import settings
@@ -80,7 +79,7 @@ def get_gdal_version():
     # Get version
     version_output = subprocess.check_output([gdal_translate, "--version"]).decode('utf-8')
     
-    m = re.match(r"GDAL\s+([\d+])\.([\d+])\.([\d+]),\s+released", version_output)
+    m = re.match(r"GDAL\s+(\d+)\.(\d+)\.(\d+),\s+released", version_output)
     if not m:
         return None
     
@@ -104,7 +103,7 @@ def make_cogeo_gdal(src_path):
                         "-co", "BIGTIFF=IF_SAFER",
                         "-co", "RESAMPLING=NEAREST",
                         "--config", "GDAL_NUM_THREADS", "ALL_CPUS",
-                        quote(src_path), quote(tmpfile)])
+                        src_path, tmpfile])
     except Exception as e:
         logger.warning("Cannot create Cloud Optimized GeoTIFF: %s" % str(e))
 

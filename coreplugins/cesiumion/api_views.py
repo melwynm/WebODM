@@ -34,10 +34,15 @@ def get_key_for(task_id, key):
     return "task_{}_{}".format(str(task_id), key)
 
 
+def get_job_key_for(task_id, asset_type):
+    return get_key_for(task_id, asset_type.value + "_job")
+
+
 def del_asset_info(task_id, asset_type, ds=None):
     if ds is None:
         ds = GlobalDataStore(PROJECT_NAME)
     ds.del_key(get_key_for(task_id, asset_type.value))
+    ds.del_key(get_job_key_for(task_id, asset_type))
 
 
 def set_asset_info(task_id, asset_type, json, ds=None):
@@ -66,20 +71,21 @@ def is_asset_task(asset_meta):
 
 def get_processing_assets(task_id):
     ispc = app.control.inspect()
-    ion_tasks = set()
     active = set()
-    from uuid import UUID
 
-    for wtask in iter_chain(*ispc.active().values(), *ispc.reserved().values()):
-        args = eval(wtask["args"])
-        if len(args) < 2:
-            continue
-        ion_tasks.add((str(args[0]), AssetType[args[1]]))
+    running = ispc.active()
+    reserved = ispc.reserved()
+    if running is None or reserved is None:
+        # No worker replied, we don't know what is being processed
+        return active
+
+    job_ids = set(wtask["id"] for wtask in iter_chain(*running.values(), *reserved.values()))
+    ds = GlobalDataStore(PROJECT_NAME)
 
     for asset_type in AssetType:
         asset_info = get_asset_info(task_id, asset_type)
-        ion_task_id = (task_id, asset_type)
-        if not is_asset_task(asset_info) or ion_task_id in ion_tasks:
+        job_id = ds.get_string(get_job_key_for(task_id, asset_type), "")
+        if not is_asset_task(asset_info) or job_id in job_ids:
             continue
         active.add(asset_type)
 
@@ -260,7 +266,7 @@ class ShareTaskView(TaskView):
             asset_info["upload"]["active"] = True
             set_asset_info(task.id, asset_type, asset_info)
 
-            run_function_async(upload_to_ion,
+            job = run_function_async(upload_to_ion,
                 task.id,
                 asset_type,
                 token,
@@ -270,6 +276,7 @@ class ShareTaskView(TaskView):
                 attribution,
                 options,
             )
+            GlobalDataStore(PROJECT_NAME).set_string(get_job_key_for(task.id, asset_type), job.task_id)
         else:
             print(f"Ignore running ion task {task.id} {str(asset_type)}")
 

@@ -224,7 +224,10 @@ class Metadata(TaskNestedView):
         if defined_range == '': defined_range = None
         if boundaries_feature == '': boundaries_feature = None
         if boundaries_feature is not None:
-            boundaries_feature = json.loads(boundaries_feature)
+            try:
+                boundaries_feature = json.loads(boundaries_feature)
+            except json.JSONDecodeError:
+                raise exceptions.ValidationError(_("Invalid boundaries parameter"))
         
         is_auto_bands_match = False
         is_auto_bands = False
@@ -339,8 +342,8 @@ class Metadata(TaskNestedView):
             # Caught when trying to get an invalid raster metadata
             # or when the crop area is defined improperly. In order
             # to avoid locking the user out of the map, we remove cropping
-            # if this ever happens.
-            if task.crop is not None:
+            # if this ever happens (viewers cannot change the task).
+            if task.crop is not None and request.user.has_perm('change_project', task.project):
                 task.crop = None
                 task.save()
             
