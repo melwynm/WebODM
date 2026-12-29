@@ -34,19 +34,19 @@ class TestApiUsers(BootTestCase):
         self.assertTrue([u for u in res.data if u['username'] == 'testsuperuser'])
 
         # Can search for users
-        res = client.get("/api/users/?search=super")
+        res = client.get("/api/users/?search=testsuper")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertFalse([u for u in res.data if u['username'] == 'testuser'])
         self.assertTrue([u for u in res.data if u['username'] == 'testsuperuser'])
 
         # Can search for users and limit
-        res = client.get("/api/users/?search=super&limit=1")
+        res = client.get("/api/users/?search=testsuper&limit=1")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertFalse([u for u in res.data if u['username'] == 'testuser'])
         self.assertTrue([u for u in res.data if u['username'] == 'testsuperuser'])
 
         # Handle invalid limits
-        res = client.get("/api/users/?search=super&limit=-1")
+        res = client.get("/api/users/?search=testsuper&limit=-1")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(res.data), 1)
 

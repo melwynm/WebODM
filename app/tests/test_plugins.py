@@ -205,20 +205,31 @@ class TestPlugins(BootTestCase):
         c.login(username='testuser', password='test1234')
 
         # Cannot toggle plugins as normal user
-        res = c.get('/admin/app/plugin/test/disable/', follow=True)
+        res = c.post('/admin/app/plugin/test/disable/', follow=True)
         self.assertRedirects(res, '/admin/login/?next=/admin/app/plugin/test/disable/')
 
+        # Nor as a staff member
+        User.objects.create_user(username='teststaff', password='test1234', is_staff=True)
+        c.login(username='teststaff', password='test1234')
+        for action in ['test/disable', 'test/enable', 'test/delete', 'actions/upload']:
+            res = c.post('/admin/app/plugin/{}/'.format(action))
+            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+
         c.login(username='testsuperuser', password='test1234')
+
+        # Following a link does nothing
+        res = c.get('/admin/app/plugin/test/disable/')
+        self.assertEqual(res.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
 
         enable_plugin("test")
 
         # Test plugin is enabled
         res = c.get('/admin/app/plugin/')
-        self.assertContains(res, '<a class="button" href="#" disabled>Enable</a>')
+        self.assertContains(res, 'formaction="/admin/app/plugin/test/enable/" disabled>Enable</button>')
         self.assertContains(res, "<script src='/plugins/test/test.js'></script>")
 
         # Disable
-        res = c.get('/admin/app/plugin/test/disable/', follow=True)
+        res = c.post('/admin/app/plugin/test/disable/', follow=True)
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
         # Test active vs. non-active flag for get_plugin_by_name
@@ -226,11 +237,11 @@ class TestPlugins(BootTestCase):
         self.assertFalse(get_plugin_by_name("test", only_active=False) is None)
 
         # Test plugin has been disabled
-        self.assertContains(res, '<a class="button" href="#" disabled>Disable</a>')
+        self.assertContains(res, 'formaction="/admin/app/plugin/test/disable/" disabled>Disable</button>')
         self.assertNotContains(res, "<script src='/plugins/test/test.js'></script>")
 
         # Re-enable
-        res = c.get('/admin/app/plugin/test/enable/', follow=True)
+        res = c.post('/admin/app/plugin/test/enable/', follow=True)
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
 
@@ -413,12 +424,12 @@ class TestPlugins(BootTestCase):
 
         # Cannot delete plugin as normal user
         c.login(username='testuser', password='test1234')
-        res = c.get('/admin/app/plugin/testabc/delete/', follow=True)
+        res = c.post('/admin/app/plugin/testabc/delete/', follow=True)
         self.assertRedirects(res, '/admin/login/?next=/admin/app/plugin/testabc/delete/')
 
         # Can delete plugin as admin
         c.login(username='testsuperuser', password='test1234')
-        res = c.get('/admin/app/plugin/testabc/delete/', follow=True)
+        res = c.post('/admin/app/plugin/testabc/delete/', follow=True)
         self.assertRedirects(res, '/admin/app/plugin/')
         messages = list(res.context['messages'])
 
