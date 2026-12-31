@@ -1,3 +1,6 @@
+import io
+
+from PIL import Image
 from django.http import HttpResponse
 from rest_framework import exceptions, serializers, status
 from rest_framework.permissions import AllowAny
@@ -11,7 +14,8 @@ from rio_tiler.utils import has_alpha_band, non_alpha_indexes
 from app.api.permissions import ProjectPermissionPolicy
 from app.api.tasks import TaskNestedView
 from app.api.throttling import AnonJobsThrottle
-from app.api.tiler import MAX_TILE_SCALE
+from app.api.tiler import MAX_TILE_SCALE, get_zoom_safe
+from app.raster_utils import ZOOM_EXTRA_LEVELS
 from app.services.monitoring import (
     MonitoringError,
     ensure_monitoring_products,
@@ -173,6 +177,12 @@ class MonitoringTiles(TaskNestedView):
         return render_monitoring_tile(path, request, z, x, y, scale, ext)
 
 
+def empty_tile(tilesize):
+    tile = io.BytesIO()
+    Image.new("RGBA", (tilesize, tilesize)).save(tile, "PNG")
+    return tile.getvalue()
+
+
 def render_monitoring_tile(path, request, z, x, y, scale=1, ext=None):
     z = int(z)
     x = int(x)
@@ -202,6 +212,11 @@ def render_monitoring_tile(path, request, z, x, y, scale=1, ext=None):
     with COGReader(path) as src:
         if not src.tile_exists(x, y, z):
             raise exceptions.NotFound("Outside of bounds")
+
+        minzoom, _maxzoom = get_zoom_safe(src)
+        if z < minzoom - ZOOM_EXTRA_LEVELS:
+            # Too small to see, and reading it takes up to minutes of CPU time
+            return HttpResponse(empty_tile(tilesize), content_type="image/png")
 
         indexes = None
         colorinterp = src.dataset.colorinterp

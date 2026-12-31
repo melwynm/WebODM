@@ -42,6 +42,7 @@ class ProjectDesignOverlaySerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         )
+        extra_kwargs = {'name': {'required': False}} # taken from the file
 
     def get_file_url(self, obj):
         if not obj.file:

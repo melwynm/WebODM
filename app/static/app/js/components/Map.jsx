@@ -101,7 +101,8 @@ class Map extends React.Component {
 
   getProjectId = () => {
     const project = this.props.project || {};
-    return project.id || (this.props.tiles[0] && this.props.tiles[0].project);
+    const tile = this.props.tiles[0];
+    return project.id || (tile && tile.meta && tile.meta.task && tile.meta.task.project);
   }
 
   addDesignOverlayLayer = (overlay) => {

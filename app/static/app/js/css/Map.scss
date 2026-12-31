@@ -167,6 +167,16 @@
             max-width: 100%;
         }
 
+        // The summary of a comparison goes below the button
+        .monitoring-compare{
+            flex-direction: column;
+        }
+
+        // Above the map controls, which cover it on small screens
+        &:has(.monitoring-compare.open){
+            z-index: 1001;
+        }
+
         .shareButton,
         .monitoring-compare,
         .switchModeButton{

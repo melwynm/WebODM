@@ -62,6 +62,12 @@
 			}
 		}
 
+		// The window has the colors of the dark or light theme, its parts follow
+		h3.popover-title, .popover-content{
+			background: transparent !important;
+			color: inherit !important;
+		}
+
 		h3.popover-title{
 			font-size: 20px;
 			padding-top: 8px;

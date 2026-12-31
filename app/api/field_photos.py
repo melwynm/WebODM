@@ -50,6 +50,7 @@ class ProjectFieldPhotoSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         )
+        extra_kwargs = {'name': {'required': False}} # taken from the file
 
     def get_image_url(self, obj):
         if not obj.image:

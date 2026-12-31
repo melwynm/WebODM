@@ -2,10 +2,12 @@ import json
 import os
 import time
 from datetime import timedelta
+from io import BytesIO
 from unittest.mock import patch
 
 import numpy as np
 import rasterio
+from PIL import Image
 from django.contrib.auth.models import User
 from django.db import connection
 from django.test import Client
@@ -215,6 +217,8 @@ class TestMonitoring(BootTestCase):
         tile_response = self.client.get(aligned_tile_url + '?size=256')
         self.assertEqual(tile_response.status_code, 200)
         self.assertEqual(tile_response['Content-Type'], 'image/png')
+        # Too small to see at this zoom, nothing is read from the raster
+        self.assertIsNone(Image.open(BytesIO(tile_response.content)).getbbox())
 
         dsm_tile_url = output['layers']['dsm_delta']['url'].replace('{z}', '0').replace('{x}', '0').replace('{y}', '0')
         dsm_tile_response = self.client.get(dsm_tile_url + '?size=256')

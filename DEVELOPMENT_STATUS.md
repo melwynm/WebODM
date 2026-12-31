@@ -48,6 +48,9 @@ This file tracks the current state of this fork so future work can start from th
 - Monitoring comparisons send their bounds as longitude and latitude, so the map shows them instead of jumping away
 - Design overlays and field photos are served through `design-overlays/<id>/download/` and `field-photos/<id>/download/` with project permissions; broken overlay files are refused on upload
 - Fixed the full-screen icon, map marker images, the Contours and object detection labels in the dark theme, and the Monitor panel on phones
+- The map of a single task loads and saves the design overlays and field photos of its project, as the project map did
+- Comparison tiles too small to see are sent empty: at low zoom levels one tile took from 20 seconds to minutes of CPU time
+- The Share window is readable in the dark theme
 
 ### Local Image Rebuild (2026-10-30)
 
