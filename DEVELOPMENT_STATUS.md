@@ -51,6 +51,7 @@ This file tracks the current state of this fork so future work can start from th
 - The map of a single task loads and saves the design overlays and field photos of its project, as the project map did
 - Comparison tiles too small to see are sent empty: at low zoom levels one tile took from 20 seconds to minutes of CPU time
 - The Share window is readable in the dark theme
+- The Contours, object detection and measuring panels open at the top of the map, so they fit on small screens
 
 ### Local Image Rebuild (2026-10-30)
 
