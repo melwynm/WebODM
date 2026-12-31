@@ -46,7 +46,7 @@ Authorization: Bearer `your_token` |
 
 The token expires after a set amount of time. See [Token Expiration](#token-expiration) for more information.
 
-Since applications sometimes do not allow headers to be modified, you can also authenticate by appending the `jwt` querystring parameter to a protected URL. This is less secure, so pass the token via header if possible.
+Since applications sometimes do not allow headers to be modified, you can also authenticate by appending the `jwt` querystring parameter to a protected URL. This is less secure, so pass the token via header if possible. It works only for requests that read data (`GET`).
 
 
 ### Token Expiration

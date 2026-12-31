@@ -1,6 +1,7 @@
 from typing import Optional, Tuple
 
 from django.contrib.auth.base_user import AbstractBaseUser
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.request import Request
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.tokens import UntypedToken
@@ -20,6 +21,10 @@ class JSONWebTokenAuthenticationQS(JWTAuthentication):
         header_result = super().authenticate(request)
         if header_result is not None:
             return header_result
+
+        # Addresses end up in logs and browser history, so tokens in them can only be used to read
+        if request.method not in SAFE_METHODS:
+            return None
 
         raw_token = request.query_params.get("jwt")
         if not raw_token:

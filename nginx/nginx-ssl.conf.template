@@ -47,6 +47,10 @@ http {
 
     keepalive_timeout 5;
 
+    # Other websites (such as map providers) get our address, but not the page's
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
     proxy_connect_timeout 60s;
     proxy_read_timeout 300000s;
 
