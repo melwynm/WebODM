@@ -33,6 +33,17 @@ import { _ } from '../classes/gettext';
 import UnitSelector from './UnitSelector';
 import MonitoringCompareButton from './MonitoringCompareButton';
 import { unitSystem, toMetric } from '../classes/Units';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+
+// Leaflet can't find its own images in a bundle
+delete Leaflet.Icon.Default.prototype._getIconUrl;
+Leaflet.Icon.Default.mergeOptions({
+  iconUrl: markerIcon,
+  iconRetinaUrl: markerIcon2x,
+  shadowUrl: markerShadow
+});
 
 const IOU_THRESHOLD = 0.7;
 

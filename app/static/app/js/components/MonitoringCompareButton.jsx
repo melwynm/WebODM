@@ -49,9 +49,15 @@ class MonitoringCompareButton extends React.Component {
     const map = this.panel && this.panel.closest('.map');
     if (!map) return;
 
-    const bottom = Math.min(map.getBoundingClientRect().bottom, window.innerHeight);
-    const available = Math.floor(bottom - this.panel.getBoundingClientRect().top - 12);
-    this.panel.style.maxHeight = `${Math.max(available, 160)}px`;
+    const { top, bottom } = map.getBoundingClientRect();
+    const available = () => Math.floor(bottom - this.panel.getBoundingClientRect().top - 12);
+
+    this.panel.style.top = '';
+    if (available() < 260){
+      // Small maps (phones): cover the button too, the panel has its own to close
+      this.panel.style.top = `${Math.ceil(top + 12 - this.panel.parentNode.getBoundingClientRect().top)}px`;
+    }
+    this.panel.style.maxHeight = `${Math.max(available(), 100)}px`;
   }
 
   getInitialState(){

@@ -96,7 +96,7 @@ module.exports = {
     }
   },
 
-  externals: {
+  externals: [{
     // require("jquery") is external and available
     //  on the global let jQuery
     "jquery": "jQuery",
@@ -104,7 +104,13 @@ module.exports = {
     "THREE": "THREE",
     "React": "React",
     "ReactDOM": "ReactDOM"
-  },
+  }, ({ request, contextInfo }, callback) => {
+    // main.jsx bundles React and shares it as window.React. Everything else must
+    // use that same copy, because hooks fail when a page has more than one.
+    const bundled = /[\\/]app[\\/]js[\\/]main\.jsx$|[\\/]node_modules[\\/](react|react-dom)[\\/]/;
+    if (request === "react" && !bundled.test(contextInfo.issuer)) return callback(null, "React");
+    callback();
+  }],
 
   watchOptions: {
     ignored: ['node_modules', './**/*.py'],

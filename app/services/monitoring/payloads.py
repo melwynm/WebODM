@@ -1,7 +1,17 @@
 import os
 
+import rasterio
+from rasterio.warp import transform_bounds
+
 from .cache import monitoring_cache_dir
 from .common import MonitoringError
+
+def map_bounds(product):
+    """
+    The products use the coordinates of the orthophoto, the map needs longitude and latitude
+    """
+    with rasterio.open(product["absolute_path"]) as src:
+        return list(transform_bounds(src.crs, "EPSG:4326", *product["bounds"]))
 
 def render_layer_payload(reference_task, compare_task, metadata):
     aligned = metadata["aligned_overlay"]
@@ -12,7 +22,7 @@ def render_layer_payload(reference_task, compare_task, metadata):
         "aligned_overlay": {
             "name": f"Aligned: {compare_task.name or compare_task.id}",
             "icon": "fa fa-layer-group fa-fw",
-            "bounds": aligned["bounds"],
+            "bounds": map_bounds(aligned),
             "rescale": aligned["rescale"],
             "url": monitoring_tile_url(reference_task, compare_task, "aligned"),
             "maxzoom": 24,
@@ -22,7 +32,7 @@ def render_layer_payload(reference_task, compare_task, metadata):
         "change_overlay": {
             "name": f"Change Heatmap: {compare_task.name or compare_task.id}",
             "icon": "fa fa-fire fa-fw",
-            "bounds": change["bounds"],
+            "bounds": map_bounds(change),
             "url": monitoring_tile_url(reference_task, compare_task, "change"),
             "maxzoom": 24,
             "side_by_side": False,
@@ -37,7 +47,7 @@ def render_layer_payload(reference_task, compare_task, metadata):
         layers[f"{terrain_type}_delta"] = {
             "name": f"{label}: {compare_task.name or compare_task.id}",
             "icon": "fa fa-mountain fa-fw",
-            "bounds": terrain["bounds"],
+            "bounds": map_bounds(terrain),
             "url": monitoring_tile_url(reference_task, compare_task, f"{terrain_type}_delta"),
             "maxzoom": 24,
             "side_by_side": False,

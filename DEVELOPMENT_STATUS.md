@@ -42,6 +42,13 @@ This file tracks the current state of this fork so future work can start from th
 - Client portal data no longer includes the email addresses of commenters
 - Without `WO_ONEDRIVE_INTAKE_DIR`, only superusers can use the OneDrive intake form
 
+### Smoke Test Fixes (2027-01-01)
+
+- The Share window opens again: all bundles use one copy of React (`webpack.config.js`), because its QR code needs hooks
+- Monitoring comparisons send their bounds as longitude and latitude, so the map shows them instead of jumping away
+- Design overlays and field photos are served through `design-overlays/<id>/download/` and `field-photos/<id>/download/` with project permissions; broken overlay files are refused on upload
+- Fixed the full-screen icon, map marker images, the Contours and object detection labels in the dark theme, and the Monitor panel on phones
+
 ### Local Image Rebuild (2026-10-30)
 
 - Rebuilt `webodm_webapp_local` from commit `75565645` and recreated `webapp` and `worker`; the previous image is tagged `webodm_webapp_local:pre-2026-10-30` for rollback

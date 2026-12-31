@@ -1,14 +1,19 @@
 import json
 import os
+import tempfile
 from unittest import mock
 
+import rasterio
 from django.contrib.auth.models import User
 from django.contrib.gis.geos import Polygon
+from django.core.files.uploadedfile import SimpleUploadedFile
 from guardian.shortcuts import assign_perm
+from rasterio.transform import from_origin
 from rest_framework.test import APIClient
 
 from app.models import Project, ProjectClientShare, ProjectMonitoringRun, Task
 from app.plugins.functions import enable_plugin
+from app.services.monitoring.payloads import map_bounds
 from nodeodm import status_codes
 from .classes import BootTestCase
 
@@ -172,3 +177,36 @@ class TestForkSecurity(BootTestCase):
         self.assertEqual(self.viewer_client.get(url).json()["missions"][0]["name"], "Flight 2")
         self.assertEqual(self.owner_client.delete(mission_url).status_code, 204)
         self.assertEqual(self.viewer_client.get(url).json()["missions"], [])
+
+    def test_project_files(self):
+        geojson = b'{"type":"FeatureCollection","features":[]}'
+        photo = b"photo bytes"
+        base = "/api/projects/{}/".format(self.project.id)
+        overlay = self.owner_client.post(base + "design-overlays/", {"file": SimpleUploadedFile("plan.geojson", geojson)}).json()
+        field_photo = self.owner_client.post(base + "field-photos/", {
+            "image": SimpleUploadedFile("gate.jpg", photo),
+            "location": json.dumps({"type": "Point", "coordinates": [57.5, -20.2]})}).json()
+
+        for url, content, disposition in [(overlay["file_url"], geojson, "attachment"), (field_photo["image_url"], photo, "inline")]:
+            for client in [self.owner_client, self.viewer_client]:
+                res = client.get(url)
+                self.assertEqual(res.status_code, 200)
+                self.assertEqual(b"".join(res.streaming_content), content)
+                self.assertTrue(res["Content-Disposition"].startswith(disposition))
+            self.assertIn(self.anonymous.get(url).status_code, [401, 403, 404])
+
+        # Files that the map cannot show
+        for name, content in [("a.geojson", b"{"), ("a.geojson", b"[]"), ("a.json", b"{}"), ("a.zip", b"no zip")]:
+            res = self.owner_client.post(base + "design-overlays/", {"file": SimpleUploadedFile(name, content)})
+            self.assertEqual(res.status_code, 400, content)
+            self.assertIn("file", res.json())
+
+    def test_monitoring_bounds_are_geographic(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "a.tif")
+            with rasterio.open(path, "w", driver="GTiff", width=100, height=100, count=1, dtype="uint8", crs="EPSG:32740",
+                               transform=from_origin(550000, 7760000, 1, 1)) as f:
+                bounds = list(f.bounds)
+            west, south, east, north = map_bounds({"absolute_path": path, "bounds": bounds})
+        self.assertTrue(57 < west < east < 58)
+        self.assertTrue(-21 < south < north < -20)

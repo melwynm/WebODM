@@ -1,9 +1,11 @@
 import json
 
 from rest_framework import permissions, serializers, viewsets
+from rest_framework.decorators import action
 
 from app import models
 from app.api.permissions import ProjectPermissionPolicy
+from app.api.project_files import project_file_response, project_file_url
 from app.models.project_field_photo import validate_point_geometry
 
 
@@ -50,11 +52,14 @@ class ProjectFieldPhotoSerializer(serializers.ModelSerializer):
         )
 
     def get_image_url(self, obj):
-        request = self.context.get('request')
         if not obj.image:
             return ''
-        url = obj.image.url
-        return request.build_absolute_uri(url) if request else url
+        return project_file_url('projects-field-photos-download', obj, self.context.get('request'))
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        data['image'] = data['image_url']
+        return data
 
     def validate_task(self, task):
         project = self.context.get('project')
@@ -124,6 +129,11 @@ class ProjectFieldPhotoViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         self.get_project(change=True)
         serializer.save()
+
+    @action(detail=True, methods=['get'])
+    def download(self, request, *args, **kwargs):
+        photo = self.get_object()
+        return project_file_response(photo.image, photo.source_filename)
 
     def destroy(self, request, *args, **kwargs):
         self.get_project(change=True)

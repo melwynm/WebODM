@@ -1,6 +1,13 @@
 .leaflet-control-contours .contours-panel{
   padding: 6px 10px 6px 6px;
   background: #fff;
+  color: #1f2937;
+
+  // Themes use a light color, but this panel is always white
+  .title, label, p, .checkbox{
+    color: #1f2937 !important;
+  }
+
   min-width: 250px; 
   max-width: 300px;
 

@@ -80,6 +80,18 @@
         background-size: auto;
     }
 
+    // The button style above hides the background image of the plugin
+    .leaflet-control-fullscreen-button:before{
+        font-family: "Font Awesome 5 Free";
+        font-weight: 900;
+        font-size: 15px;
+        content: "\f065";
+    }
+    &.leaflet-fullscreen-on .leaflet-control-fullscreen-button:before,
+    .leaflet-fullscreen-on .leaflet-control-fullscreen-button:before{
+        content: "\f066";
+    }
+
     .crop-button .leaflet-control-crop-button.selected{
         background-color: #dbeafe;
         color: #1d4ed8;

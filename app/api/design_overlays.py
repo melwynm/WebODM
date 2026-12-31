@@ -1,7 +1,13 @@
+import json
+import zipfile
+
+from django.utils.translation import gettext_lazy as _
 from rest_framework import permissions, serializers, viewsets
+from rest_framework.decorators import action
 
 from app import models
 from app.api.permissions import ProjectPermissionPolicy
+from app.api.project_files import project_file_response, project_file_url
 
 
 class ProjectDesignOverlaySerializer(serializers.ModelSerializer):
@@ -38,11 +44,35 @@ class ProjectDesignOverlaySerializer(serializers.ModelSerializer):
         )
 
     def get_file_url(self, obj):
-        request = self.context.get('request')
         if not obj.file:
             return ''
-        url = obj.file.url
-        return request.build_absolute_uri(url) if request else url
+        return project_file_url('projects-design-overlays-download', obj, self.context.get('request'))
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        data['file'] = data['file_url']
+        return data
+
+    def validate_file(self, file_obj):
+        # The map can't show a broken file, so say it now
+        extension = file_obj.name.lower().rsplit('.', 1)[-1]
+        if extension in ('geojson', 'json'):
+            try:
+                valid = isinstance(json.loads(file_obj.read().decode('utf-8-sig')).get('type'), str)
+            except (ValueError, AttributeError, RecursionError):
+                valid = False
+            if not valid:
+                raise serializers.ValidationError(_("This is not a valid GeoJSON file."))
+        elif extension == 'zip':
+            try:
+                with zipfile.ZipFile(file_obj) as z:
+                    valid = any(name.lower().endswith('.shp') for name in z.namelist())
+            except zipfile.BadZipFile:
+                valid = False
+            if not valid:
+                raise serializers.ValidationError(_("This is not a zipped Shapefile."))
+        file_obj.seek(0)
+        return file_obj
 
     def validate(self, attrs):
         file_obj = attrs.get('file') or getattr(self.instance, 'file', None)
@@ -87,6 +117,11 @@ class ProjectDesignOverlayViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         self.get_project(change=True)
         serializer.save()
+
+    @action(detail=True, methods=['get'])
+    def download(self, request, *args, **kwargs):
+        overlay = self.get_object()
+        return project_file_response(overlay.file, overlay.source_filename, as_attachment=True)
 
     def destroy(self, request, *args, **kwargs):
         self.get_project(change=True)
