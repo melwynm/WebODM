@@ -32,8 +32,8 @@ class TestWelcome(BootTestCase):
         # User cannot create an admin user without password
         res = c.post('/welcome/', data={
             'username': 'testadminuser',
-            'password': '',
-            'setup_code': get_setup_code()}, follow=True)
+            'setup_code': get_setup_code(),
+            'password': ''}, follow=True)
         self.assertFormError(res, 'firstuserform', 'password', 'This field is required.')
         self.assertTrue(User.objects.count() == 0, 'No users were created')
 
