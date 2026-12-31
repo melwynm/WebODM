@@ -1,7 +1,8 @@
 # Priority Pipeline
 
-Last updated: 2026-10-27
+Last updated: 2026-12-31
 
+Maintenance note 2026-12-31: delivered features that were only reachable through the API or the command line now have dashboard and Operations controls: commercial readiness and delivery ZIP, report templates, client shares, design overlays, issue editing, 3D file checks, geometry correction, security and production checks, and demo projects.
 Maintenance note 2026-07-11: P1 mobile/field photo capture passed focused API and platform-audit regressions; feature validation reconciliation now supports key-scoped updates and explicit tested-timestamp refreshes.
 Maintenance note 2026-07-11: P2 AI-assisted issue detection now has a project Issues UI with source/task selection, bounded candidate previews, signed confirmation, idempotent creation, and controlled provider-failure handling.
 Maintenance note 2026-10-27: P16 Gaussian splat training and viewer and P17 in-app help center are registered in the roadmap, ledger, and platform audit. A 40-image end-to-end run trained a splat with GPU OpenSplat in the worker and rendered it in the bundled viewer; retraining now survives NodeODM task cleanup and worker restarts.

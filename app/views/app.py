@@ -1,4 +1,5 @@
 import json
+import logging
 
 from django.contrib.auth import login
 from django.contrib.auth.hashers import make_password
@@ -18,9 +19,20 @@ from app.views.utils import get_permissions
 from app.models import FeatureValidation
 from app.security import check_setup_code
 from app.services.feature_validation import log_feature_validation_change
+from app.services.demo_projects import create_demo_projects
 from app.services.platform_audit import run_platform_audit
+from app.services.production_readiness import run_production_readiness
+from app.services.security_review import run_security_review
 from app.onedrive_intake import OneDriveIntakeError, intake_onedrive_folder
 from webodm import settings
+
+logger = logging.getLogger('app.logger')
+
+OPERATIONS_CHECKS = {
+    'security': (gettext_lazy('Security review'), run_security_review),
+    'production': (gettext_lazy('Production readiness'), run_production_readiness),
+}
+
 
 def index(request):
     # Check first access
@@ -319,6 +331,23 @@ def feature_validations(request):
 @login_required
 @user_passes_test(lambda user: user.is_staff)
 def operations(request):
+    if request.method == 'POST' and request.POST.get('action') == 'create_demo_projects':
+        return _create_demo_projects(request)
+
+    allow_http = request.GET.get('allow_http') == '1'
+    check_result = None
+    check_key = request.GET.get('check')
+    if check_key in OPERATIONS_CHECKS:
+        label, run_check = OPERATIONS_CHECKS[check_key]
+        summary = run_check(allow_http=allow_http)
+        # Problems first
+        order = {'error': 0, 'warning': 1}
+        check_result = {
+            'label': label,
+            'counts': summary.counts,
+            'results': sorted(summary.results, key=lambda result: order.get(result.status, 2)),
+        }
+
     audit_summary = run_platform_audit()
     intake_results = None
     intake_form = OperationsOneDriveIntakeForm(
@@ -358,7 +387,26 @@ def operations(request):
         'audit_counts': audit_summary.counts,
         'intake_form': intake_form,
         'intake_results': intake_results,
+        'check_key': check_key,
+        'check_result': check_result,
+        'allow_http': allow_http,
+        'can_create_demo': request.user.has_perm('app.add_project'),
     })
+
+
+def _create_demo_projects(request):
+    if not request.user.has_perm('app.add_project'):
+        messages.error(request, _("You are not allowed to create projects."))
+    else:
+        try:
+            results = create_demo_projects(request.user)
+            messages.success(request, _("Demo projects ready: %(names)s. Open the Dashboard to see them.") % {
+                'names': ', '.join(result['project'].name for result in results),
+            })
+        except Exception:
+            logger.exception("Cannot create demo projects")
+            messages.error(request, _("Could not create the demo projects. See the server log for details."))
+    return redirect('operations')
 
 
 def _format_processing_node_option_value(value):

@@ -17,6 +17,7 @@ import Trans from './Trans';
 import Utils from '../classes/Utils';
 import { _, interpolate } from '../classes/gettext';
 import TaskQAPanel from './TaskQAPanel';
+import ModelCheckPanel from './ModelCheckPanel';
 
 const ETA_INCREASE_INTERVAL = 30000; // milliseconds between allowing ETA increases
 const ETA_MIN_INCREASE_STEP = 60000; // minimum increase step when we need to lengthen ETA
@@ -59,7 +60,8 @@ class TaskListItem extends React.Component {
       showMoveDialog: false,
       actionLoading: false,
       thumbLoadFailed: false,
-      showQaPanel: false
+      showQaPanel: false,
+      showModelCheck: false
     }
 
     for (let k in props.data){
@@ -898,6 +900,16 @@ class TaskListItem extends React.Component {
                       </td>
                     </tr>
                     : ""}
+                    {task.status === statusCodes.COMPLETED ?
+                    <tr>
+                      <td><strong>{_("3D Model:")}</strong></td>
+                      <td>
+                        <a href="javascript:void(0);" className="model-check-link" onClick={() => this.setState({showModelCheck: !this.state.showModelCheck})}>
+                          {this.state.showModelCheck ? _("Hide file check") : _("Check files")}
+                        </a>
+                      </td>
+                    </tr>
+                    : ""}
                     <tr>
                       <td><strong>{_("Task ID:")}</strong></td>
                       <td>{task.id}</td>
@@ -946,6 +958,10 @@ class TaskListItem extends React.Component {
                   <Trans params={{link: `<a href="${window.__taskOptionsDocsLink}" target="_blank">${window.__taskOptionsDocsLink.replace("https://", "")}</a>` }}>{_("\"Process exited with code 1\" means that part of the processing failed. Sometimes it's a problem with the dataset, sometimes it can be solved by tweaking the Task Options. Check the documentation at %(link)s")}</Trans>
                 </div>
               </div>
+              : ""}
+
+              {this.state.showModelCheck && task.status === statusCodes.COMPLETED ?
+                <ModelCheckPanel task={task} />
               : ""}
 
               {this.state.showQaPanel && stats && stats.gcp_errors ?

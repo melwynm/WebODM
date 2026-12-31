@@ -58,7 +58,8 @@ class Plugin(PluginBase):
         super().check_requirements()
 
     def include_js_files(self):
-        return ["main.js"]
+        # The version keeps browsers from running an older cached script
+        return ["main.js?v=1.1.0"]
 
     def api_mount_points(self):
         return [
