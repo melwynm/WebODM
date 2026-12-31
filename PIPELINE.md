@@ -151,3 +151,4 @@ These are the standard WebODM processing stages. They remain the working runtime
 - 2026-05-29 delivery export added `/api/projects/<project>/delivery/export` to package project report data, readiness data, issues, and available client assets into a ZIP.
 - 2026-05-29 commercial package documentation added `COMMERCIAL_PACKAGES.md` for Basic Orthomosaic, Construction Progress, Agriculture Field Analysis, and Solar Inspection offers.
 - 2026-05-29 commercial disclaimers added `COMMERCIAL_DISCLAIMERS.md` and included it in delivery bundles as `commercial_disclaimers.md`.
+- 2026-12-31 audit fixes ported the WebODMv2 security and reliability fixes to this fork and closed the access gaps of the Gaussian splat, geometry correction, monitoring, client share, cloud import, and OpenAerialMap endpoints; see `DEVELOPMENT_STATUS.md`.

@@ -10,6 +10,8 @@ from rio_tiler.utils import has_alpha_band, non_alpha_indexes
 
 from app.api.permissions import ProjectPermissionPolicy
 from app.api.tasks import TaskNestedView
+from app.api.throttling import AnonJobsThrottle
+from app.api.tiler import MAX_TILE_SCALE
 from app.services.monitoring import (
     MonitoringError,
     ensure_monitoring_products,
@@ -35,6 +37,13 @@ def completed_orthophoto_tasks(project, exclude_task_id=None):
     if exclude_task_id is not None:
         tasks = tasks.exclude(pk=exclude_task_id)
     return list(tasks.order_by("created_at", "id"))
+
+
+def can_view_task(request, task):
+    """
+    A visitor of a public task must not reach the private tasks of the same project
+    """
+    return task.public or task.project.public or request.user.has_perm("view_project", task.project)
 
 
 def default_monitoring_compare_task_id(tasks, reference_task_id):
@@ -99,11 +108,16 @@ class MonitoringCandidates(TaskNestedView):
     def get(self, request, pk=None, project_pk=None):
         task = self.get_and_check_task(request, pk)
         candidates = list(reversed(completed_orthophoto_tasks(task.project, exclude_task_id=task.id)))
+        if not (task.project.public or request.user.has_perm("view_project", task.project)):
+            public_ids = set(task.project.task_set.filter(public=True).values_list("id", flat=True))
+            candidates = [c for c in candidates if c.id in public_ids]
         data = [monitoring_task_summary(candidate, reference_task=task) for candidate in candidates]
         return Response({"results": data, "reference_readiness": task_monitoring_readiness(task)})
 
 
 class MonitoringCompare(TaskNestedView):
+    throttle_classes = (AnonJobsThrottle,)
+
     def post(self, request, pk=None, project_pk=None):
         task = self.get_and_check_task(request, pk)
         serializer = MonitoringCompareSerializer(data=request.data)
@@ -119,6 +133,9 @@ class MonitoringCompare(TaskNestedView):
         try:
             compare_task = task.project.task_set.get(pk=compare_task_id)
         except Exception:
+            raise exceptions.ValidationError("The comparison task could not be found in this project")
+
+        if not can_view_task(request, compare_task):
             raise exceptions.ValidationError("The comparison task could not be found in this project")
 
         if compare_task.status != status_codes.COMPLETED:
@@ -144,6 +161,9 @@ class MonitoringTiles(TaskNestedView):
         except Exception:
             raise exceptions.NotFound()
 
+        if not can_view_task(request, compare_task):
+            raise exceptions.NotFound()
+
         try:
             ensure_monitoring_products(task, compare_task)
             path = monitoring_layer_path(task, compare_task, layer_type)
@@ -158,6 +178,9 @@ def render_monitoring_tile(path, request, z, x, y, scale=1, ext=None):
     x = int(x)
     y = int(y)
     scale = int(scale)
+
+    if scale < 1 or scale > MAX_TILE_SCALE:
+        raise exceptions.ValidationError("Invalid tile size parameter")
 
     tilesize = request.query_params.get("size")
     rescale = request.query_params.get("rescale")

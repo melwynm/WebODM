@@ -88,6 +88,17 @@ class ProjectClientShareSerializer(serializers.ModelSerializer):
         path = obj.portal_path()
         return request.build_absolute_uri(path) if request else path
 
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+
+        # Whoever has the link can use it (reviewers can comment), so people who
+        # can only view the project do not get it. The portal itself needs no user.
+        if self.context.get('check_link_access'):
+            request = self.context.get('request')
+            if request is None or not request.user.has_perm('change_project', obj.project):
+                data['token'] = data['portal_url'] = None
+        return data
+
 
 class ProjectClientShareViewSet(viewsets.ModelViewSet):
     serializer_class = ProjectClientShareSerializer
@@ -98,6 +109,9 @@ class ProjectClientShareViewSet(viewsets.ModelViewSet):
         if self.paginator and self.request.query_params.get(self.paginator.page_query_param, None) is None:
             return None
         return super().paginate_queryset(queryset)
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), 'check_link_access': True}
 
     def get_project(self, change=False):
         perms = ProjectPermissionPolicy.CHANGE if change else ProjectPermissionPolicy.VIEW

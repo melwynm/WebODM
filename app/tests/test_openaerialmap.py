@@ -4,6 +4,7 @@ from unittest import mock
 from django.test import SimpleTestCase
 
 from app.models import Project, Task
+from app.plugins.functions import enable_plugin
 from app.tests.classes import BootTestCase
 from coreplugins.openaerialmap.api import get_task_info, normalize_tags
 
@@ -25,6 +26,7 @@ class NormalizeTagsTests(SimpleTestCase):
 class ShareViewTagTests(BootTestCase):
     def setUp(self):
         super().setUp()
+        enable_plugin('openaerialmap')
         logged_in = self.client.login(username='testsuperuser', password='test1234')
         self.assertTrue(logged_in)
         self.project = Project.objects.filter(owner__username='testsuperuser').first()

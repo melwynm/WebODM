@@ -57,6 +57,18 @@ Client share URLs are bearer tokens. Treat them like credentials:
 - Use reviewer links only when comments are needed.
 - Do not send share URLs through public channels.
 
+Share links work for whoever has them. People who can only view a project see the
+shares, but not their links.
+
+## First Administrator
+
+A new installation asks for a setup code before it creates the first administrator.
+The code is printed when WebODM starts. You can also get it with:
+
+```bash
+docker exec webapp python manage.py setupcode
+```
+
 ## OneDrive Intake
 
 Set `WO_ONEDRIVE_INTAKE_DIR` to a single mounted intake folder. When this variable is set, the intake service rejects folders outside that root.

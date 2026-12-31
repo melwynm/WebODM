@@ -25,6 +25,12 @@ def _validate_options(value):
     return value
 
 
+def _check_can_change(request, task_obj):
+    # Seeing a public task is not enough to change its results
+    if task_obj.check_public_edit():
+        get_and_check_project(request, task_obj.project.id, ("change_project",))
+
+
 def _get_task(request, task_id, project_id=None):
     try:
         task_obj = Task.objects.select_related("project").get(pk=task_id)
@@ -55,6 +61,7 @@ class CorrectView(APIView):
             return Response({"error": "task_id and project_id are required"}, status=status.HTTP_400_BAD_REQUEST)
 
         task_obj = _get_task(request, task_id=task_id, project_id=project_id)
+        _check_can_change(request, task_obj)
         options = _validate_options(body.get("options", {}))
 
         result = enqueue_geometry_correction(task_obj, options=options)
@@ -82,6 +89,7 @@ class StatusView(APIView):
 class TaskCorrectView(TaskView):
     def post(self, request, pk=None):
         task_obj = self.get_and_check_task(request, pk)
+        _check_can_change(request, task_obj)
         options = _validate_options(request.data.get("options", {}))
         result = enqueue_geometry_correction(task_obj, options=options)
         payload = build_status_payload(task_obj)

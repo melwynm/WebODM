@@ -8,7 +8,7 @@ import os
 from os import listdir, path
 
 from app import models, pending_actions
-from app.api.common import check_project_perms
+from app.api.common import get_and_check_project
 from app.security import path_traversal_check
 from app.plugins.views import TaskView
 from app.plugins.worker import run_function_async, task
@@ -166,7 +166,7 @@ class ImportDatasetTaskView(TaskView):
     def post(self, request, project_pk=None, pk=None):
                         
         task = self.get_and_check_task(request, pk)
-        check_project_perms(request, task.project, ('change_project', ))
+        get_and_check_project(request, task.project.id, ('change_project', ))
 
         # Read form data
         ddb_url = request.data.get('ddb_url', None)

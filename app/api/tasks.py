@@ -173,7 +173,7 @@ def check_task_relations(request, task=None):
     """
     if 'project' in request.data:
         try:
-            get_and_check_project(request, request.data['project'], ('change_project', ), defer=True)
+            get_and_check_project(request, request.data['project'], ('change_project', ))
         except (exceptions.NotFound, ValueError, TypeError):
             raise exceptions.PermissionDenied()
 
@@ -845,7 +845,7 @@ class TaskBackup(TaskNestedView):
         task = self.get_and_check_task(request, pk)
 
         # Backups include the original images and logs, being public is not enough
-        check_project_perms(request, task.project)
+        get_and_check_project(request, task.project.id)
 
         # Check and download
         try:

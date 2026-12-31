@@ -91,6 +91,12 @@
     return { overlay, body };
   }
 
+  function escapeHtml(text) {
+    const el = document.createElement("div");
+    el.textContent = text === undefined || text === null ? "" : text;
+    return el.innerHTML;
+  }
+
   function setModalContent(body, html) {
     body.innerHTML = html;
   }
@@ -161,9 +167,9 @@
         ${status.charAt(0).toUpperCase() + status.slice(1)}
       </p>
       ${renderProgressBar(progress)}
-      <p style="text-align:center;font-size:13px;color:#607286;margin:8px 0 0;">${job.message || (status === "running" ? "Processing geometry correction." : "")}</p>
+      <p style="text-align:center;font-size:13px;color:#607286;margin:8px 0 0;">${escapeHtml(job.message) || (status === "running" ? "Processing geometry correction." : "")}</p>
       ${details ? `<ul style="margin-top:14px;color:#445567;font-size:13px;padding-left:18px;">${details}</ul>` : ""}
-      ${job.error_message ? `<p style="margin-top:12px;color:#c0392b;font-size:13px;">${job.error_message}</p>` : ""}
+      ${job.error_message ? `<p style="margin-top:12px;color:#c0392b;font-size:13px;">${escapeHtml(job.error_message)}</p>` : ""}
       ${status === "completed"
         ? '<p style="font-size:12px;color:#7a8b9c;margin-top:12px;">Corrected outputs were written to the task assets under geometry_correction.</p>'
         : ""}
@@ -180,7 +186,7 @@
         setModalContent(modalBody, statusHtml(job));
         finished = ["completed", "failed"].includes(job.status);
       } catch (error) {
-        setModalContent(modalBody, `<p style="color:#c0392b;">Polling failed: ${error.message}</p>`);
+        setModalContent(modalBody, `<p style="color:#c0392b;">Polling failed: ${escapeHtml(error.message)}</p>`);
         finished = true;
       }
     }
@@ -226,7 +232,7 @@
           setModalContent(body, statusHtml({ status: "pending", progress: 0, message: response.message }));
           pollJob(response.job_id, body);
         } catch (error) {
-          setModalContent(body, `<p style="color:#c0392b;">Error: ${error.message}</p>`);
+          setModalContent(body, `<p style="color:#c0392b;">Error: ${escapeHtml(error.message)}</p>`);
         }
       });
     };

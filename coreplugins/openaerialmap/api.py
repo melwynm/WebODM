@@ -10,6 +10,7 @@ from rest_framework import status
 from rest_framework.response import Response
 
 from app.plugins import GlobalDataStore, get_site_settings, signals as plugin_signals
+from app.api.common import get_and_check_project
 from app.plugins.views import TaskView
 from app.plugins.worker import task
 
@@ -126,6 +127,9 @@ class JSONSerializer(serializers.Serializer):
 class Share(TaskView):
     def post(self, request, pk=None):
         task = self.get_and_check_task(request, pk)
+
+        # This publishes the orthophoto, so seeing the task is not enough
+        get_and_check_project(request, task.project.id, ('change_project', ))
 
         serializer = JSONSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

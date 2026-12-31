@@ -4,11 +4,13 @@ import os
 from os import path
 
 from app import models, pending_actions
+from app.api.common import get_and_check_project
 from app.plugins.views import TaskView
 from app.plugins.worker import run_function_async
 from app.plugins import get_current_plugin
 
 from worker.celery import app
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -17,6 +19,7 @@ from .platform_helper import get_all_platforms, get_platform_by_name
 class ImportFolderTaskView(TaskView):
     def post(self, request, project_pk=None, pk=None):
         task = self.get_and_check_task(request, pk)
+        get_and_check_project(request, task.project.id, ('change_project', ))
         
         # Read form data
         folder_url = request.data.get('selectedFolderUrl', None)
@@ -59,8 +62,9 @@ class ImportFolderTaskView(TaskView):
 class CheckUrlTaskView(TaskView):
     def get(self, request, project_pk=None, pk=None):
 
-        # Assert that task exists
-        self.get_and_check_task(request, pk)
+        # Folder links can give access to the files, seeing a public task is not enough
+        task = self.get_and_check_task(request, pk)
+        get_and_check_project(request, task.project.id)
 
         # Check if there is an imported url associated with the project and task
         combined_id = "{}_{}".format(project_pk, pk)
@@ -72,6 +76,8 @@ class CheckUrlTaskView(TaskView):
             return Response({'folder_url': folder_url}, status=status.HTTP_200_OK)
 
 class PlatformsVerifyTaskView(TaskView):
+    permission_classes = (IsAuthenticated, )
+
     def get(self, request, platform_name):
         # Read the form data
         folder_url = request.GET.get('folderUrl', None)
@@ -93,6 +99,8 @@ class PlatformsVerifyTaskView(TaskView):
 
 
 class PlatformsTaskView(TaskView):
+    permission_classes = (IsAuthenticated, )
+
     def get(self, request):
         # Fetch and return all platforms
         platforms = get_all_platforms()
@@ -104,6 +112,7 @@ def import_files(task_id, files):
     from app import models
     from app.plugins import logger
     from app.security import path_traversal_check
+    from pyodm.exceptions import NodeServerError
 
     def download_file(task, file):
         path = path_traversal_check(task.task_path(file['name']), task.task_path())

@@ -19,6 +19,15 @@ This file tracks the current state of this fork so future work can start from th
 
 ## Recently Completed
 
+### Security and Reliability Fixes from the Audit (2026-12-31)
+
+- Admin API needs a superuser; assigning projects, processing nodes, and presets checks access; login tokens in addresses (`?jwt=`) only work for reading; other websites can no longer call the API with a user's session
+- Uploads stay inside the task folder, chunked uploads are assembled correctly, and HTML in task results is downloaded instead of opened
+- Task locks expire, so a stopped worker no longer leaves tasks stuck; duplicated tasks no longer share a processing job or console output
+- Original images of public tasks are hidden from visitors; the first administrator needs a setup code (`python manage.py setupcode`)
+- Fork features: visitors of a public task can no longer start Gaussian splat training or geometry correction, publish to OpenAerialMap, start a cloud import, or reach private tasks of the same project through monitoring comparisons; client share links are only shown to people who can change the project
+- No database migrations. Tests: `test_api_security.py`, `test_audit_fixes.py`, `test_fork_security.py`
+
 ### Local Image Rebuild (2026-10-30)
 
 - Rebuilt `webodm_webapp_local` from commit `75565645` and recreated `webapp` and `worker`; the previous image is tagged `webodm_webapp_local:pre-2026-10-30` for rollback

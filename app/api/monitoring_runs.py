@@ -134,6 +134,10 @@ class ProjectMonitoringRunSerializer(serializers.ModelSerializer):
             return None
         path = obj.client_share.portal_path()
         request = self.context.get("request")
+
+        # Whoever has the link can use it, so people who can only view the project do not get it
+        if request is None or not request.user.has_perm("change_project", obj.project):
+            return None
         return request.build_absolute_uri(path) if request else path
 
     def get_report_url(self, obj):

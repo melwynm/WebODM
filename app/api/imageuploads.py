@@ -8,7 +8,7 @@ from app.models.task import assets_directory_path
 from PIL import Image, ImageDraw, ImageOps
 from django.http import HttpResponse
 from .tasks import download_file_response
-from .common import hex2rgb, check_project_perms
+from .common import hex2rgb, get_and_check_project
 import numpy as np
 
 def normalize(img):
@@ -147,7 +147,7 @@ class ImageDownload(TaskNestedView):
         task = self.get_and_check_task(request, pk)
 
         # Original images have private details (location, camera serial number), being public is not enough
-        check_project_perms(request, task.project)
+        get_and_check_project(request, task.project.id)
 
         image_path = task.get_image_path(image_filename)
         if not os.path.isfile(image_path):

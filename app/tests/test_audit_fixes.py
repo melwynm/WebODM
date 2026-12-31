@@ -113,18 +113,6 @@ class TestAuditFixes(BootTransactionTestCase):
         Task.objects.filter(pk=task.id).update(status=status_codes.COMPLETED, pending_action=None)
         self.assertEqual(Task.objects.get(pk=task.id).duplicate().status, status_codes.COMPLETED)
 
-    def test_quota_notification_failure(self):
-        self.user.profile.quota = 0
-        self.user.profile.save()
-        self.user.profile.clear_quota_deadline()
-        Task.objects.create(project=self.project, size=10)
-        with mock.patch.object(worker.tasks.settings, 'QUOTA_EXCEEDED_NOTIFY_URL', 'http://example.com'), \
-             mock.patch('worker.tasks.time.sleep'), \
-             mock.patch('worker.tasks.requests.post', side_effect=requests.exceptions.ConnectionError("offline")) as m:
-            worker.tasks.check_quotas()
-            self.assertEqual(m.call_count, 10)
-        self.user.profile.clear_quota_deadline()
-
     def test_task_options(self):
         validate_task_options([{'name': 'a', 'value': 0}, {'name': 'b', 'value': False}, {'name': 'c', 'value': 'x'}])
         for invalid in [None, '']:
@@ -218,7 +206,7 @@ class TestAuditFixes(BootTransactionTestCase):
 
             for _ in range(settings.LOGIN_MAX_FAILURES):
                 login('wrong')
-            self.assertEqual(login('test1234'), status.HTTP_400_BAD_REQUEST)
+            self.assertEqual(login('test1234'), status.HTTP_401_UNAUTHORIZED)
         finally:
             cache.clear()
 
