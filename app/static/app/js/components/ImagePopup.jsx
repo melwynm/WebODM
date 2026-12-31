@@ -8,6 +8,7 @@ class ImagePopup extends React.Component {
     static propTypes = {
         feature: PropTypes.object.isRequired,
         task: PropTypes.object.isRequired,
+        public: PropTypes.bool,
     };
 
     constructor(props){
@@ -224,9 +225,9 @@ class ImagePopup extends React.Component {
                     {loading && expandThumb ? <div><i className="fa fa-circle-notch fa-spin fa-fw"></i></div> : ""}
                     <a draggable="false" onClick={this.onImgClick} href="javascript:void(0);" title={feature.properties.filename}><img draggable="false" style={{borderRadius: "4px", transform: `translate(${translateX}px, ${translateY}px) scale(${scale})`}} src={imageUrl} onLoad={this.imageOnLoad} onError={this.imageOnError} /></a>
                 </div>,
-                <div key="download-image">
+                !this.props.public ? <div key="download-image">
                     <a href={downloadImageLink}><i className="fa fa-image"></i> {_("Download Image")}</a>
-                </div>
+                </div> : ""
             ]}
             <div>
                 <a href={downloadShotsLink}><i className={assetDownload.icon}></i> {assetDownload.label} </a>

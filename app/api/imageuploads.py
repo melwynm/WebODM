@@ -8,7 +8,7 @@ from app.models.task import assets_directory_path
 from PIL import Image, ImageDraw, ImageOps
 from django.http import HttpResponse
 from .tasks import download_file_response
-from .common import hex2rgb
+from .common import hex2rgb, check_project_perms
 import numpy as np
 
 def normalize(img):
@@ -26,6 +26,9 @@ def normalize(img):
 
     return Image.fromarray(arr)
 
+# Largest thumbnail for visitors that can see a task only because it is public
+MAX_PUBLIC_THUMB_SIZE = 1920
+
 class Thumbnail(TaskNestedView):
     def get(self, request, pk=None, project_pk=None, image_filename=""):
         """
@@ -40,6 +43,8 @@ class Thumbnail(TaskNestedView):
             thumb_size = int(self.request.query_params.get('size', 512))
             if thumb_size < 1:
                 raise ValueError()
+            if not request.user.has_perm('view_project', task.project):
+                thumb_size = min(thumb_size, MAX_PUBLIC_THUMB_SIZE)
 
             quality = int(self.request.query_params.get('quality', 75))
             if quality < 0 or quality > 100:
@@ -140,6 +145,10 @@ class ImageDownload(TaskNestedView):
         Download a task's image
         """
         task = self.get_and_check_task(request, pk)
+
+        # Original images have private details (location, camera serial number), being public is not enough
+        check_project_perms(request, task.project)
+
         image_path = task.get_image_path(image_filename)
         if not os.path.isfile(image_path):
             raise exceptions.NotFound()

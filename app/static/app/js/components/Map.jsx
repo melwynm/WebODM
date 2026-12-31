@@ -926,7 +926,7 @@ class Map extends React.Component {
                           let root = null;
                           const lazyrender = () => {
                               if (!root) root = document.createElement("div");
-                              ReactDOM.render(<ImagePopup task={meta.task} feature={s}/>, root);
+                              ReactDOM.render(<ImagePopup task={meta.task} feature={s} public={this.props.public}/>, root);
                               return root;
                           }
 
