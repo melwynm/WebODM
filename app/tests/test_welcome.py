@@ -2,6 +2,7 @@ from django.contrib.auth.models import User
 from django.test import Client
 
 from app.models import Project
+from app.security import get_setup_code
 from .classes import BootTestCase
 
 
@@ -31,14 +32,25 @@ class TestWelcome(BootTestCase):
         # User cannot create an admin user without password
         res = c.post('/welcome/', data={
             'username': 'testadminuser',
-            'password': ''}, follow=True)
+            'password': '',
+            'setup_code': get_setup_code()}, follow=True)
         self.assertFormError(res, 'firstuserform', 'password', 'This field is required.')
+        self.assertTrue(User.objects.count() == 0, 'No users were created')
+
+        # User cannot create an admin user without the setup code
+        for code in ['', 'wrong']:
+            res = c.post('/welcome/', data={
+                'username': 'testadminuser',
+                'password': 'testadminpass',
+                'setup_code': code}, follow=True)
+            self.assertTrue('setup_code' in res.context['firstuserform'].errors)
         self.assertTrue(User.objects.count() == 0, 'No users were created')
 
         # User can create admin user
         res = c.post('/welcome/', data={
             'username': 'testadminuser',
-            'password': 'testadminpass'}, follow=True)
+            'password': 'testadminpass',
+            'setup_code': get_setup_code().upper()}, follow=True)
         self.assertTrue(User.objects.count() == 1, 'A user was created')
 
         # User was created
@@ -59,7 +71,8 @@ class TestWelcome(BootTestCase):
         # We cannot create another superuser
         res = c.post('/welcome/', data={
             'username': 'testadminuser2',
-            'password': 'testadminpass2'}, follow=True)
+            'password': 'testadminpass2',
+            'setup_code': get_setup_code()}, follow=True)
         self.assertRedirects(res, '/dashboard/')
 
         self.assertTrue(User.objects.filter(username='testadminuser2').count() == 0, 'No users were created')

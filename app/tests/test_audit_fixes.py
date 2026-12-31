@@ -1,9 +1,12 @@
+import importlib
+import io
 import os
 import time
 from datetime import datetime
 from unittest import mock
 
 import requests
+from PIL import Image
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.exceptions import SuspiciousFileOperation, ValidationError
@@ -17,7 +20,7 @@ from app import cogeo, pending_actions
 from app.models import Project, Task
 from app.models.task import validate_task_options
 from app.plugins.functions import enable_plugin
-from app.security import path_traversal_check
+from app.security import path_traversal_check, check_import_url, get_import_stream
 from nodeodm import status_codes
 from nodeodm.models import ProcessingNode
 from webodm import settings
@@ -237,3 +240,48 @@ class TestAuditFixes(BootTransactionTestCase):
             task.delete()
             self.assertEqual(m.call_count, 1)
             self.assertTrue("Removed" in m.call_args[0][1])
+
+    def test_public_task_images(self):
+        task = Task.objects.create(project=self.project, public=True)
+        os.makedirs(task.task_path(), exist_ok=True)
+        Image.new('RGB', (4000, 10)).save(task.task_path("a.jpg"))
+        url = "/api/projects/{}/tasks/{}/images/".format(self.project.id, task.id)
+
+        def width(client):
+            res = client.get(url + "thumbnail/a.jpg?size=999999")
+            return Image.open(io.BytesIO(res.content)).size[0]
+
+        self.assertEqual(APIClient().get(url + "download/a.jpg").status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(width(APIClient()), 1920)
+        self.assertEqual(self.client.get(url + "download/a.jpg").status_code, status.HTTP_200_OK)
+        self.assertEqual(width(self.client), 4000)
+
+    def test_import_url(self):
+        for url in ["http://169.254.169.254/latest", "http://[fe80::1]/", "http://[::ffff:169.254.169.254]/", "http://0.0.0.0/", "ftp://127.0.0.1/", "http://"]:
+            self.assertRaises(SuspiciousFileOperation, check_import_url, url)
+        for url in ["http://127.0.0.1:8000/all.zip", "http://192.168.1.2/all.zip", "https://10.0.0.1/"]:
+            check_import_url(url)
+
+        # Redirects are checked too
+        redirect = mock.Mock(is_redirect=True, headers={'location': 'http://169.254.169.254/'})
+        with mock.patch('app.security.requests.get', return_value=redirect) as m:
+            self.assertRaises(SuspiciousFileOperation, get_import_stream, "http://127.0.0.1/")
+            self.assertEqual(m.call_count, 1)
+        redirect.headers = {'location': '/again'}
+        with mock.patch('app.security.requests.get', return_value=redirect):
+            self.assertRaises(requests.exceptions.TooManyRedirects, get_import_stream, "http://127.0.0.1/")
+
+    def test_align_service_epsg(self):
+        process = importlib.import_module('coreplugins.align-service.process')
+        config = {'service_url': 'http://localhost/?', 'coverage_id': 'c', 'token': 't', 'buffer_size': 0, 'epsg': 32740}
+        task = mock.Mock()
+        # Mauritius, UTM zone 40S
+        coords = [[57.50, -20.20], [57.51, -20.20], [57.51, -20.21]]
+        with mock.patch.object(process, 'config', return_value=config), \
+             mock.patch.object(process.requests, 'get', return_value=mock.Mock(status_code=404)) as m:
+            process.generate_align_tif(coords, task)
+            url = m.call_args[0][0]
+            east = float(url.split("subset=E(")[1].split(",")[0])
+            north = float(url.split("subset=N(")[1].split(",")[0])
+            self.assertTrue(552000 < east < 552500)
+            self.assertTrue(7765000 < north < 7766500)

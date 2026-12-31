@@ -546,6 +546,10 @@ class TestApi(BootTestCase):
         res = client.get('/api/processingnodes/?jwt={}'.format(token))
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
+        # But not change them
+        res = client.post('/api/projects/?jwt={}'.format(token), {'name': 'test'})
+        self.assertTrue(res.status_code in [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN])
+
         # Can access resources by passing JWT via header
         auth_type = api_settings.AUTH_HEADER_TYPES[0]
         client = APIClient(HTTP_AUTHORIZATION="{0} {1}".format(auth_type, token))
