@@ -19,6 +19,12 @@ This file tracks the current state of this fork so future work can start from th
 
 ## Recently Completed
 
+### Map Measuring Tools and Monitor Panel (2026-12-31)
+
+- The measure plugin loads again: its stylesheet address had `?v=` after `.css`, so SystemJS ran it as a script and the ruler button was never added (`test_plugin_scripts.py`)
+- The Monitor panel stays inside the map, above the Share and 3D buttons, and its labels and buttons are readable in all themes
+- Geometry correction no longer fails to watch for page changes when its script loads before the page body
+
 ### Security and Reliability Fixes from the Audit (2026-12-31)
 
 - Admin API needs a superuser; assigning projects, processing nodes, and presets checks access; login tokens in addresses (`?jwt=`) only work for reading; other websites can no longer call the API with a user's session

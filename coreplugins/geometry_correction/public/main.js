@@ -254,5 +254,5 @@
       lastUrl = window.location.href;
       window.setTimeout(tryInject, 800);
     }
-  }).observe(document.body, { subtree: true, childList: true });
+  }).observe(document.documentElement, { subtree: true, childList: true });
 })();

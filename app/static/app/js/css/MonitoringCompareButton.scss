@@ -1,6 +1,11 @@
 .monitoring-compare{
   position: relative;
 
+  // Above the buttons that follow
+  &.open{
+    z-index: 2;
+  }
+
   .monitoring-toggle{
     box-shadow: 0 14px 30px -24px rgba(15, 23, 42, 0.85);
   }
@@ -45,7 +50,7 @@
       font-size: 12px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #64748b;
+      color: #64748b !important; // themes use a light color
     }
   }
 
@@ -236,6 +241,16 @@
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 10px;
+
+    .btn{
+      border: 1px solid #cbd5e1 !important;
+      background: #ffffff !important;
+      color: #1d4ed8 !important;
+
+      &:disabled{
+        color: #64748b !important;
+      }
+    }
   }
 
   .panel-actions{

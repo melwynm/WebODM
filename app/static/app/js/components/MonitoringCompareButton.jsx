@@ -35,6 +35,25 @@ class MonitoringCompareButton extends React.Component {
     this.state = this.getInitialState();
   }
 
+  componentDidMount(){
+    window.addEventListener('resize', this.fitPanel);
+  }
+
+  componentWillUnmount(){
+    window.removeEventListener('resize', this.fitPanel);
+  }
+
+  // The map is shorter than the window, so the space below the button has to be
+  // measured. A panel that runs out of the map also scrolls the map controls away.
+  fitPanel = () => {
+    const map = this.panel && this.panel.closest('.map');
+    if (!map) return;
+
+    const bottom = Math.min(map.getBoundingClientRect().bottom, window.innerHeight);
+    const available = Math.floor(bottom - this.panel.getBoundingClientRect().top - 12);
+    this.panel.style.maxHeight = `${Math.max(available, 160)}px`;
+  }
+
   getInitialState(){
     return {
       open: false,
@@ -50,6 +69,8 @@ class MonitoringCompareButton extends React.Component {
   }
 
   componentDidUpdate(prevProps, prevState){
+    if (this.state.open && !prevState.open) this.fitPanel();
+
     if (this.state.open && !prevState.open && this.getProjectId()){
       this.loadTimeline();
     }
@@ -359,7 +380,7 @@ class MonitoringCompareButton extends React.Component {
           <i className="fa fa-arrows-alt fa-fw"></i> {_('Monitor')}
         </button>
 
-        {open ? <div className="monitoring-panel theme-secondary">
+        {open ? <div className="monitoring-panel theme-secondary" ref={(domNode) => { this.panel = domNode; }}>
           <div className="panel-header">
             <div className="panel-title">{_('Monitoring & Progress Timeline')}</div>
             <button type="button" className="close" onClick={this.toggleOpen}>&times;</button>
