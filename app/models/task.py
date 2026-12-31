@@ -39,7 +39,7 @@ from django.contrib.gis.db.models.fields import GeometryField
 from app.cogeo import assure_cogeo
 from app.pointcloud_utils import is_pointcloud_georeferenced
 from app.testwatch import testWatch
-from app.security import path_traversal_check
+from app.security import path_traversal_check, get_import_stream
 from app.geoutils import geom_transform
 from nodeodm import status_codes
 from nodeodm.models import ProcessingNode
@@ -54,6 +54,9 @@ import subprocess
 from app.classes.console import Console
 
 logger = logging.getLogger('app.logger')
+
+# Stop downloading assets from a URL when less than this is left (bytes)
+MIN_FREE_SPACE_FOR_IMPORT = 1024 ** 3
 redis_client = redis.Redis.from_url(settings.CELERY_BROKER_URL)
 
 
@@ -825,7 +828,7 @@ class Task(models.Model):
                     #       mitigated by the fact that a valid account is needed to
                     #       import tasks
                     logger.info("Importing task assets from {} for {}".format(self.import_url, self))
-                    download_stream = requests.get(self.import_url, stream=True, timeout=10)
+                    download_stream = get_import_stream(self.import_url)
                     download_stream.raise_for_status()
                     content_length = download_stream.headers.get('content-length')
                     total_length = int(content_length) if content_length is not None else None
@@ -842,11 +845,17 @@ class Task(models.Model):
                                     Task.objects.filter(pk=self.id).update(running_progress=(float(downloaded) / total_length) * 0.9)
 
                                 self.check_if_canceled()
+
+                                # The database and other tasks need space too
+                                if shutil.disk_usage(self.task_path()).free < MIN_FREE_SPACE_FOR_IMPORT:
+                                    raise NodeServerError(gettext("Not enough free disk space"))
+
                                 last_update = time.time()
 
                             fd.write(chunk)
 
-                except (requests.exceptions.Timeout, requests.exceptions.ConnectionError, requests.exceptions.HTTPError, ReadTimeoutError, requests.exceptions.MissingSchema) as e:
+                except (requests.exceptions.Timeout, requests.exceptions.ConnectionError, requests.exceptions.HTTPError, requests.exceptions.TooManyRedirects,
+                        ReadTimeoutError, requests.exceptions.MissingSchema, SuspiciousFileOperation) as e:
                     raise NodeServerError(e)
 
         self.refresh_from_db()

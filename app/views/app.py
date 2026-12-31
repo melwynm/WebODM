@@ -12,10 +12,11 @@ from app.models import Profile, Project, Task
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.utils import timezone
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, gettext_lazy
 from django import forms
 from app.views.utils import get_permissions
 from app.models import FeatureValidation
+from app.security import check_setup_code
 from app.services.feature_validation import log_feature_validation_change
 from app.services.platform_audit import run_platform_audit
 from app.onedrive_intake import OneDriveIntakeError, intake_onedrive_folder
@@ -447,6 +448,15 @@ def processing_node(request, processing_node_id):
             })
 
 class FirstUserForm(forms.ModelForm):
+    setup_code = forms.CharField(label=gettext_lazy("Setup code"), max_length=32,
+        help_text=gettext_lazy("Shown in the window where WebODM was started. You can also get it with: docker exec webapp python manage.py setupcode"))
+
+    def clean_setup_code(self):
+        code = self.cleaned_data['setup_code']
+        if not check_setup_code(code):
+            raise forms.ValidationError(_("This is not the setup code of this server."))
+        return code
+
     class Meta:
         model = User
         fields = ('username', 'password', )

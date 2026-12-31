@@ -110,6 +110,7 @@ congrats(){
 
     echo -e "\033[93m"
     echo Open a web browser and navigate to $proto://$WO_HOST:$WO_PORT
+    python manage.py setupcode
     echo -e "\033[39m") &
 }
 
