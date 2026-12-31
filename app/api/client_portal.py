@@ -155,6 +155,10 @@ class ProjectClientCommentSerializer(serializers.ModelSerializer):
             'created_at',
         )
         read_only_fields = ('project', 'share', 'created_at')
+        extra_kwargs = {
+            # Everyone with the link can read the comments
+            'author_email': {'write_only': True},
+        }
 
     def validate_task(self, task):
         project = self.context.get('project')

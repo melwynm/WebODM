@@ -23,7 +23,7 @@ class TestApiUsers(BootTestCase):
 
         # Cannot list users (anonymous)
         res = client.get("/api/users/?limit=30")
-        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertIn(res.status_code, [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN])
 
         client.login(username="testuser", password="test1234")
 

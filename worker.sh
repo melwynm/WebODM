@@ -57,6 +57,7 @@ environment_check(){
 start(){
 	action=$1
 
+	./persist_secret_key.sh
 	echo "Starting worker using broker at $WO_BROKER"
         celery -A worker worker --autoscale $WEB_CONCURRENCY,2 --max-tasks-per-child 1000 --loglevel=WARNING > /dev/null
 }

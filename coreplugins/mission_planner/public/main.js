@@ -185,11 +185,8 @@
         this.setState({saving: true, error: ''});
         fetch(url, requestInit).then(response => {
           if (!response.ok){
-            return response.json().then(json => {
-              const msg = json && json.error ? json.error : 'Unable to save mission plan.';
-              throw new Error(msg);
-            }).catch(() => {
-              throw new Error('Unable to save mission plan.');
+            return response.json().catch(() => null).then(json => {
+              throw new Error(json && json.error ? json.error : 'Unable to save mission plan.');
             });
           }
           return response.json();
@@ -349,7 +346,7 @@
             ]),
             h('div', {className: 'mission-planner-body'}, [
               this.state.error ? h('div', {className: 'alert alert-danger'}, this.state.error) : null,
-              h('form', {className: 'mission-planner-form', onSubmit: this.handleSubmit}, [
+              h('form', {id: 'mission-planner-form', className: 'mission-planner-form', onSubmit: this.handleSubmit}, [
                 h('div', {className: 'row'}, [
                   h('div', {className: 'col-sm-6'}, [
                     h('div', {className: 'form-group'}, [
@@ -424,6 +421,7 @@
               }, 'Close'),
               h('button', {
                 type: 'submit',
+                form: 'mission-planner-form', // the button is outside of the form
                 className: 'btn btn-primary',
                 disabled: this.state.saving
               }, this.state.saving ? 'Saving…' : (this.state.editingId ? 'Update mission' : 'Save mission'))
@@ -459,14 +457,16 @@
       }
     }
 
-    const container = document.createElement('div');
-    container.id = 'mission-planner-root';
-    document.body.appendChild(container);
     const managerRef = React.createRef();
-    ReactDOM.render(h(MissionPlannerManager, {ref: managerRef}), container);
 
+    // This script can run before the page has a body, so wait for the first click
     function openPlanner(projectId){
-      if (managerRef.current){
+      if (!managerRef.current){
+        const container = document.createElement('div');
+        container.id = 'mission-planner-root';
+        document.body.appendChild(container);
+        ReactDOM.render(h(MissionPlannerManager, {ref: managerRef}), container, () => managerRef.current.open(projectId));
+      }else{
         managerRef.current.open(projectId);
       }
     }

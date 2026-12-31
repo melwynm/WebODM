@@ -25,6 +25,13 @@
         }
     }
 
+    // Leave room for the opacity slider
+    @media (min-width: 768px){
+        .leaflet-bottom.leaflet-left{
+            bottom: 64px;
+        }
+    }
+
     .map-control-button,
     .leaflet-touch .leaflet-control-layers-toggle,
     .leaflet-control-layers-toggle,

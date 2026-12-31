@@ -34,6 +34,14 @@ This file tracks the current state of this fork so future work can start from th
 - Fork features: visitors of a public task can no longer start Gaussian splat training or geometry correction, publish to OpenAerialMap, start a cloud import, or reach private tasks of the same project through monitoring comparisons; client share links are only shown to people who can change the project
 - No database migrations. Tests: `test_api_security.py`, `test_audit_fixes.py`, `test_fork_security.py`
 
+### Mission Planner and Smaller Fixes (2026-12-31)
+
+- Mission Planner no longer depends on when its script runs, its Save button works, and it shows the server's error message
+- The map title is readable in all themes, and the unit menu no longer covers the opacity slider
+- The secret key is kept in the media volume (`persist_secret_key.sh`), so recreating the containers does not log everybody out
+- Client portal data no longer includes the email addresses of commenters
+- Without `WO_ONEDRIVE_INTAKE_DIR`, only superusers can use the OneDrive intake form
+
 ### Local Image Rebuild (2026-10-30)
 
 - Rebuilt `webodm_webapp_local` from commit `75565645` and recreated `webapp` and `worker`; the previous image is tagged `webodm_webapp_local:pre-2026-10-30` for rollback

@@ -62,6 +62,8 @@ if [ "$1" = "--setup-devenv" ] || [ "$2" = "--setup-devenv" ]; then
     webpack --watch &
 fi
 
+./persist_secret_key.sh
+
 echo Running migrations
 python manage.py migrate
 

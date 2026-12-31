@@ -14,6 +14,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.utils import timezone
 from django.utils.translation import gettext as _, gettext_lazy
 from django import forms
+from app.onedrive_intake import configured_intake_root
 from app.views.utils import get_permissions
 from app.models import FeatureValidation
 from app.security import check_setup_code
@@ -329,6 +330,10 @@ def operations(request):
     if request.method == 'POST':
         if intake_form.is_valid():
             try:
+                # Without a root, this reads any folder of the server
+                if not configured_intake_root() and not request.user.is_superuser:
+                    raise OneDriveIntakeError(_("Only a superuser can use this until WO_ONEDRIVE_INTAKE_DIR is set."))
+
                 intake_results = intake_onedrive_folder(
                     intake_form.cleaned_data['project'],
                     intake_form.cleaned_data['folder'],

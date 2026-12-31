@@ -1,4 +1,5 @@
 import json
+import os
 from unittest import mock
 
 from django.contrib.auth.models import User
@@ -128,3 +129,27 @@ class TestForkSecurity(BootTestCase):
         serializer = lambda user: ProjectMonitoringRunSerializer(context={"request": mock.Mock(user=user, build_absolute_uri=lambda p: p)})
         self.assertIsNone(serializer(self.viewer).get_portal_url(run))
         self.assertIn(str(share.token), serializer(self.owner).get_portal_url(run))
+
+    def test_portal_does_not_expose_emails(self):
+        share = ProjectClientShare.objects.create(project=self.project, name="Client", created_by=self.owner,
+                                                  role=ProjectClientShare.ROLE_REVIEWER)
+        url = "/api/client-shares/{}/".format(share.token)
+        res = self.anonymous.post(url + "comments/", {"author_name": "Ann", "author_email": "ann@example.com", "body": "Hi"}, format="json")
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(share.comments.get().author_email, "ann@example.com")
+        content = self.anonymous.get(url).content.decode()
+        self.assertIn("Ann", content)
+        self.assertNotIn("ann@example.com", content)
+
+    def test_folder_intake_needs_superuser_without_root(self):
+        self.viewer.is_staff = True
+        self.viewer.save()
+        assign_perm("change_project", self.viewer, self.project)
+        data = {"project": self.project.id, "folder": "/tmp", "min_age": "0", "dry_run": "on"}
+        with mock.patch("app.views.app.intake_onedrive_folder", return_value=[]) as intake, \
+                mock.patch.dict(os.environ, {"WO_ONEDRIVE_INTAKE_DIR": ""}):
+            self.viewer_client.post("/operations/", data)
+            intake.assert_not_called()
+            os.environ["WO_ONEDRIVE_INTAKE_DIR"] = "/tmp"
+            self.assertContains(self.viewer_client.post("/operations/", data), "OneDrive intake complete")
+            intake.assert_called_once()

@@ -71,7 +71,7 @@ docker exec webapp python manage.py setupcode
 
 ## OneDrive Intake
 
-Set `WO_ONEDRIVE_INTAKE_DIR` to a single mounted intake folder. When this variable is set, the intake service rejects folders outside that root.
+Set `WO_ONEDRIVE_INTAKE_DIR` to a single mounted intake folder. When this variable is set, the intake service rejects folders outside that root. Without it, only superusers can use the intake form.
 
 ```text
 WO_ONEDRIVE_INTAKE_DIR=/srv/webodm/onedrive-intake
