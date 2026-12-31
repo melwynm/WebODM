@@ -10,9 +10,6 @@ from .plugin import config
 point_ref = osr.SpatialReference()
 point_ref.ImportFromEPSG(4326)
 
-out_ref = osr.SpatialReference()
-out_ref.ImportFromEPSG(32718)
-
 logger = logging.getLogger('app.logger')
 
 def get_decimal_from_dms(dms, ref):
@@ -39,13 +36,11 @@ def generate_align_tif(coords, task):
     polygon.AddGeometry(ring)
 
     buffer_size = config_data.get("buffer_size")
+    out_ref = osr.SpatialReference()
+    out_ref.ImportFromEPSG(config_data.get("epsg"))
+    polygon.TransformTo(out_ref)
     if buffer_size > 0:
-        meter_ref = osr.SpatialReference()
-        meter_ref.ImportFromEPSG(32718)
-
-        polygon.TransformTo(meter_ref)
         polygon = polygon.Buffer(buffer_size)
-        # polygon.TransformTo(out_ref)
 
     min_long, max_long, min_lat, max_lat = polygon.GetEnvelope()
 
@@ -63,10 +58,10 @@ def generate_align_tif(coords, task):
     url_geoserver = (f"{url_server}service={service_type}&request={request_type}&version={version_number}"
                      f"&coverageId={coverage_id}&format={format_type}&subset={subset_e}&subset={subset_n}" 
                      f"&authkey={token}")
-    result = requests.get(url_geoserver)
+    result = requests.get(url_geoserver, timeout=60)
 
     # save align file
-    align_file = task.task_path() + "align.tif"
+    align_file = task.task_path("align.tif")
     if result.status_code == 200:
         with open(align_file, 'wb') as f:
             f.write(result.content)

@@ -67,6 +67,18 @@
             </div>
         </div>
 
+        <div class="row">
+            <div class="col-sm-6">
+                <div class="form-group mb-3">
+                    <label for="epsg">{{ form.epsg.label }}</label>
+                    <input name="epsg" value="{{ form.epsg.value }}" type="number"
+                           class="form-control"
+                           placeholder="32718"/>
+                    {{ form.epsg.errors }}
+                </div>
+            </div>
+        </div>
+
         <div class="checkbox mb-3">
             <label for="bot_task_resizing_images">
                 <input name="bot_task_resizing_images" {% if form.bot_task_resizing_images.value %} checked {% endif %}

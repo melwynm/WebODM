@@ -6,6 +6,9 @@ from django.shortcuts import render
 from app.plugins import PluginBase, Menu, MountPoint
 from django.utils.translation import gettext as _
 
+# Used when no code has been set (WGS 84 / UTM zone 18S)
+DEFAULT_EPSG = 32718
+
 
 class ConfigurationForm(forms.Form):
     service_url = forms.CharField(
@@ -33,6 +36,12 @@ class ConfigurationForm(forms.Form):
         required=True,
         min_value=0,
         max_value=1000,
+    )
+    epsg = forms.IntegerField(
+        label='EPSG code of the coverage (projected, in meters)',
+        required=True,
+        min_value=1024,
+        max_value=32767,
     )
     bot_task_resizing_images = forms.BooleanField(
         label='Activate align generator',
@@ -90,6 +99,7 @@ def save(data: dict):
     data_store.set_string('token', data.get('token')),
     data_store.set_string('task_id', data.get('task_id')),
     data_store.set_int('buffer_size', data.get('buffer_size')),
+    data_store.set_int('epsg', data.get('epsg')),
     data_store.set_bool('bot_task_resizing_images', data.get('bot_task_resizing_images')),
 
 
@@ -104,5 +114,6 @@ def config():
         'task_id': data_store.get_string('task_id'),
         'token': data_store.get_string('token'),
         'buffer_size': data_store.get_int('buffer_size'),
+        'epsg': data_store.get_int('epsg', DEFAULT_EPSG),
         'bot_task_resizing_images': data_store.get_bool('bot_task_resizing_images'),
     }
