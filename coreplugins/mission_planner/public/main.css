@@ -8,11 +8,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1050;
+    z-index: 1000000; /* above the menus */
 }
 
 .mission-planner-modal {
-    background: #fff;
     border-radius: 6px;
     width: 90%;
     max-width: 840px;
@@ -24,7 +23,7 @@
 
 .mission-planner-header {
     padding: 16px 20px;
-    border-bottom: 1px solid rgba(0,0,0,0.1);
+    border-bottom: 1px solid rgba(128, 128, 128, 0.35);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -37,7 +36,7 @@
 
 .mission-planner-footer {
     padding: 12px 20px;
-    border-top: 1px solid rgba(0,0,0,0.1);
+    border-top: 1px solid rgba(128, 128, 128, 0.35);
     display: flex;
     justify-content: flex-end;
     gap: 10px;
@@ -59,20 +58,20 @@
 .mission-planner-table th,
 .mission-planner-table td {
     padding: 8px;
-    border-bottom: 1px solid #e5e5e5;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.35);
     font-size: 13px;
 }
 
 .mission-planner-table th {
     text-transform: uppercase;
     letter-spacing: 0.02em;
-    color: #555;
+    opacity: 0.75;
 }
 
 .mission-planner-empty {
     text-align: center;
     padding: 20px 0;
-    color: #777;
+    opacity: 0.75;
     font-style: italic;
 }
 
@@ -88,11 +87,10 @@
 }
 
 .mission-planner-chip {
-    background: #f3f6fb;
+    background: rgba(128, 128, 128, 0.15);
     border-radius: 4px;
     padding: 8px 12px;
     font-size: 13px;
-    color: #2c3e50;
 }
 
 @media (max-width: 768px) {

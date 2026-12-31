@@ -334,7 +334,7 @@
         }
 
         return h('div', {className: 'mission-planner-overlay'},
-          h('div', {className: 'mission-planner-modal'}, [
+          h('div', {className: 'mission-planner-modal modal-content'}, [
             h('div', {className: 'mission-planner-header'}, [
               h('h4', {className: 'modal-title'}, 'Mission Planner'),
               h('button', {

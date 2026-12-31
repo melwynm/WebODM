@@ -36,7 +36,7 @@ This file tracks the current state of this fork so future work can start from th
 
 ### Mission Planner and Smaller Fixes (2026-12-31)
 
-- Mission Planner no longer depends on when its script runs, its Save button works, and it shows the server's error message
+- Mission Planner's server API works (it always failed with an error for lack of a permission class). It no longer depends on when its script runs, its Save button works, its window is readable in both themes, and it shows the server's error message
 - The map title is readable in all themes, and the unit menu no longer covers the opacity slider
 - The secret key is kept in the media volume (`persist_secret_key.sh`), so recreating the containers does not log everybody out
 - Client portal data no longer includes the email addresses of commenters

@@ -153,3 +153,22 @@ class TestForkSecurity(BootTestCase):
             os.environ["WO_ONEDRIVE_INTAKE_DIR"] = "/tmp"
             self.assertContains(self.viewer_client.post("/operations/", data), "OneDrive intake complete")
             intake.assert_called_once()
+
+    def test_mission_planner(self):
+        enable_plugin("mission_planner")
+        url = "/api/plugins/mission_planner/project/{}/missions".format(self.project.id)
+        data = {"name": "", "capture_date": "2026-12-31", "geometry": json.dumps({"type": "Point", "coordinates": [57.5, -20.2]})}
+
+        self.assertIn(self.anonymous.get(url).status_code, [401, 403])
+        self.assertEqual(self.viewer_client.get(url).json()["missions"], [])
+        self.assertEqual(self.viewer_client.post(url, data).status_code, 404)
+
+        self.assertEqual(self.owner_client.post(url, {"name": "No geometry"}).status_code, 400)
+        res = self.owner_client.post(url, data)
+        self.assertEqual(res.status_code, 201)
+        mission_url = "{}/{}".format(url, res.json()["mission"]["id"])
+        self.assertEqual(self.viewer_client.delete(mission_url).status_code, 404)
+        self.assertEqual(self.owner_client.patch(mission_url, {"name": "Flight 2"}).status_code, 200)
+        self.assertEqual(self.viewer_client.get(url).json()["missions"][0]["name"], "Flight 2")
+        self.assertEqual(self.owner_client.delete(mission_url).status_code, 204)
+        self.assertEqual(self.viewer_client.get(url).json()["missions"], [])

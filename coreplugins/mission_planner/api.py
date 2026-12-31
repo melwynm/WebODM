@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
-from rest_framework import status
+from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -287,7 +287,7 @@ def _format_mission_payload(request):
 
     return {
         'id': str(uuid.uuid4()),
-        'name': name or _('Untitled mission'),
+        'name': name or str(_('Untitled mission')),
         'notes': notes or '',
         'capture_date': capture_iso,
         'geometry': geometry,
@@ -301,7 +301,7 @@ def _format_mission_payload(request):
 def _update_mission(existing, request):
     updated = existing.copy()
     if 'name' in request.data:
-        updated['name'] = request.data.get('name') or existing.get('name') or _('Untitled mission')
+        updated['name'] = request.data.get('name') or existing.get('name') or str(_('Untitled mission'))
     if 'notes' in request.data:
         updated['notes'] = request.data.get('notes') or ''
     capture_date = request.data.get('capture_date') or request.data.get('captureDate')
@@ -326,6 +326,8 @@ def _update_mission(existing, request):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class ProjectMissionListView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
     def get(self, request, project_pk=None):
         project = get_and_check_project(request, project_pk)
         _, missions = _load_project_missions(project.id)
@@ -346,6 +348,8 @@ class ProjectMissionListView(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class ProjectMissionDetailView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
     def get_mission(self, project_id, mission_id):
         data, missions = _load_project_missions(project_id)
         for mission in missions:
