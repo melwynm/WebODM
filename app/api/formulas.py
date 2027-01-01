@@ -248,7 +248,8 @@ def get_auto_bands(orthophoto_bands, formula):
     if not algo:
         raise ValueError("Cannot find formula: " + formula)
 
-    max_bands = len(orthophoto_bands) - 1 # minus alpha
+    # Orthophotos without an alpha band exist (imported ones, for example)
+    max_bands = len([b for b in orthophoto_bands if b.get('name') != 'alpha'])
     filters = get_camera_filters_for(algo['expr'], max_bands)
     if not filters:
         raise ValueError(f"Cannot find filters for {algo} with max bands {max_bands}")

@@ -77,3 +77,7 @@ class TestFormulas(TestCase):
         
         self.assertEqual(get_auto_bands(obands, "VARI")[0], "RGB")
         self.assertFalse(get_auto_bands(obands, "VARI")[1])
+
+        # Without an alpha band
+        obands = [{'name': 'red', 'description': 'red'}, {'name': 'green', 'description': 'green'}, {'name': 'blue', 'description': 'blue'}]
+        self.assertEqual(get_auto_bands(obands, "VARI"), ("RGB", True))

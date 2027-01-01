@@ -538,8 +538,9 @@ class Tiles(TaskNestedView):
             # Handle N-bands datasets for orthophotos (not plant health)
             if tile_type == 'orthophoto' and expr is None:
                 ci = src.dataset.colorinterp
-                # More than 4 bands?
-                if len(ci) > 4:
+                # More than 4 bands, or 4 without alpha (such as red, green, blue, nir)?
+                # An image can have 3 bands, or 4 with the mask
+                if len(ci) > 4 or (len(ci) == 4 and not has_alpha):
                     # Try to find RGBA band order
                     if ColorInterp.red in ci and \
                             ColorInterp.green in ci and \

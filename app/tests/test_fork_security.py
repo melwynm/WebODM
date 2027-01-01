@@ -3,11 +3,14 @@ import os
 import tempfile
 from unittest import mock
 
+import morecantile
+import numpy as np
 import rasterio
 from django.contrib.auth.models import User
 from django.contrib.gis.geos import Polygon
 from django.core.files.uploadedfile import SimpleUploadedFile
 from guardian.shortcuts import assign_perm
+from rasterio.enums import ColorInterp
 from rasterio.transform import from_origin
 from rest_framework.test import APIClient
 
@@ -220,3 +223,25 @@ class TestForkSecurity(BootTestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res["Cache-Control"], "no-cache")
         self.assertIn(b"measure/build/app.js", b"".join(res.streaming_content))
+
+    def test_orthophotos_without_alpha(self):
+        task = Task.objects.create(project=self.project, name="rgbn", status=status_codes.COMPLETED, available_assets=["orthophoto.tif"])
+        path = task.get_asset_download_path("orthophoto.tif")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        data = np.full((64, 64), 120, dtype="uint8")
+        data[:20] = 0 # no data: the tiles get a mask
+        with rasterio.open(path, "w", driver="GTiff", width=64, height=64, count=4, dtype="uint8", crs="EPSG:4326",
+                           transform=from_origin(57.5, -20.2, 0.00001, 0.00001), nodata=0) as f:
+            for band in range(1, 5):
+                f.write(data, band)
+            f.colorinterp = (ColorInterp.red, ColorInterp.green, ColorInterp.blue, ColorInterp.gray)
+            f.set_band_description(4, "nir")
+        task.update_orthophoto_bands_field(commit=True)
+        self.assertEqual(len(task.orthophoto_bands), 4)
+
+        base = "/api/projects/{}/tasks/{}/orthophoto/".format(self.project.id, task.id)
+        tile = morecantile.tms.get("WebMercatorQuad").tile(57.5003, -20.2003, 20)
+        for query in ["", "?formula=VARI&bands=auto&color_map=rdylgn", "?formula=NDVI&bands=auto&color_map=rdylgn"]:
+            self.assertEqual(self.owner_client.get(base + "metadata" + query).status_code, 200, query)
+            res = self.owner_client.get(base + "tiles/{}/{}/{}".format(tile.z, tile.x, tile.y) + (query + "&rescale=-1,1" if query else ""))
+            self.assertEqual(res.status_code, 200, query)
