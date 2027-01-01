@@ -65,10 +65,8 @@ class SharePopup extends React.Component{
   }
 
   componentDidMount(){
-    if ((this.state.task && !this.state.task.public) ||
-        (this.state.project && !this.state.project.public)){
-      this.handleEnableSharing();
-    }
+    // Opening this window does not make anything public:
+    // the link works only after "Enabled" is ticked
 
     PluginsAPI.SharePopup.triggerAddLinkControl({
             sharePopup: this
@@ -123,7 +121,7 @@ class SharePopup extends React.Component{
         type: 'PATCH'
       })
       .done(this.handleApiResult)
-      .fail(() => this.handleApiFail)
+      .fail(this.handleApiFail)
       .always(() => {
         this.setState({togglingShare: false});
       });
@@ -144,7 +142,7 @@ class SharePopup extends React.Component{
         type: 'PATCH'
       })
       .done(this.handleApiResult)
-      .fail(() => this.handleApiFail)
+      .fail(this.handleApiFail)
       .always(() => {
         this.setState({togglingEdits: false});
       });
@@ -224,6 +222,7 @@ class SharePopup extends React.Component{
               </label>
             </div> : ""}
           </div>
+          {!isPublic ? <p className="share-hint">{_("Tick Enabled to create a public link. Anyone with the link can then view this without signing in.")}</p> : ""}
           <div className={"share-links " + (isPublic ? "show" : "")}>
             {this.showLocalLinkAlert() ? 
               <div className="alert alert-warning alert-dismissable link-alert">
