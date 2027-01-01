@@ -12,6 +12,15 @@ const SELECTED_STYLE = {
   fillOpacity: 1
 };
 
+const CLOSING_STYLE = {
+  radius: 10,
+  color: '#ffffff',
+  weight: 3,
+  opacity: 1,
+  fillColor: '#22c55e',
+  fillOpacity: 1
+};
+
 const isTyping = e => {
   const tag = e.target && e.target.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -59,6 +68,8 @@ export function measure(latlngs, closed){
 export function editWhileDrawing(control, map){
   let selected = -1;
   let drag = null;
+  let closing = false; // the pointer is on the first point: a click closes the shape
+  let closingLine = null;
 
   const help = L.DomUtil.create('p', 'point-help');
   const helpText = L.DomUtil.create('span', '', help);
@@ -95,11 +106,38 @@ export function editWhileDrawing(control, map){
     control._addMeasureBoundary(latlngs);
 
     control._measureVertexes.clearLayers();
+    if (closing && !canClose()) closing = false;
     latlngs.forEach((latlng, i) => {
       const symbol = control._symbols.getSymbol(i === latlngs.length - 1 ? 'measureVertexActive' : 'measureVertex');
-      L.circleMarker(latlng, i === selected ? Object.assign({}, symbol, SELECTED_STYLE) : symbol)
-       .addTo(control._measureVertexes);
+      const style = i === selected ? SELECTED_STYLE : (closing && i === 0 ? CLOSING_STYLE : null);
+      const vertex = L.circleMarker(latlng, style ? Object.assign({}, symbol, style) : symbol)
+                      .addTo(control._measureVertexes);
+      if (closing && i === 0){
+        vertex.bindTooltip(_("Click to close the shape"), {
+          permanent: true,
+          direction: 'top',
+          offset: [0, -12],
+          className: 'measure-close-tip'
+        }).openTooltip();
+      }
     });
+
+    // Shows the side that closes the shape
+    if (closingLine){
+      control._layer.removeLayer(closingLine);
+      closingLine = null;
+    }
+    if (closing){
+      closingLine = L.polyline([latlngs[latlngs.length - 1], latlngs[0]], {
+        color: CLOSING_STYLE.fillColor,
+        weight: 3,
+        dashArray: '6 6',
+        interactive: false
+      }).addTo(control._layer);
+    }
+    if (control._captureMarker && control._captureMarker._icon){
+      control._captureMarker._icon.style.cursor = closing ? 'pointer' : '';
+    }
     if (control._measureBoundary) control._measureBoundary.bringToFront();
     control._measureVertexes.bringToFront();
 
@@ -114,8 +152,23 @@ export function editWhileDrawing(control, map){
     help.style.display = latlngs.length > 0 ? '' : 'none';
     helpText.textContent = selected !== -1 ?
       _("Point selected. Drag it, or click the map to move it there.") + " " :
-      _("Click a point to select it, then move or delete it.");
+      (canClose() ?
+        _("Click a point to select it. Click the first point to close the shape.") :
+        _("Click a point to select it, then move or delete it."));
     deleteLink.style.display = selected !== -1 ? '' : 'none';
+  };
+
+  // With 3 points or more and nothing selected, the first point closes the shape
+  const canClose = () => drawing() && control._latlngs.length >= 3 && selected === -1 && !drag;
+
+  const onHover = e => {
+    if (!drawing()) return;
+
+    const now = canClose() && pointAt(e) === 0;
+    if (now !== closing){
+      closing = now;
+      redraw();
+    }
   };
 
   const select = i => {
@@ -139,7 +192,9 @@ export function editWhileDrawing(control, map){
   const addPoint = control._handleMeasureClick;
   control._handleMeasureClick = function(e){
     const i = pointAt(e.originalEvent);
-    if (i !== -1){
+    if (i === 0 && canClose()){
+      control._handleMeasureDoubleClick();
+    }else if (i !== -1){
       select(i === selected ? -1 : i);
     }else if (selected !== -1){
       control._latlngs[selected] = map.mouseEventToLatLng(e.originalEvent);
@@ -204,6 +259,8 @@ export function editWhileDrawing(control, map){
 
     icon._editPoints = true;
     ['pointerdown', 'mousedown', 'touchstart'].forEach(type => icon.addEventListener(type, onPointerDown));
+    // The capture marker does not pass its events on to the map
+    icon.addEventListener('pointermove', onHover);
   };
 
   const setIcon = control._setCaptureMarkerIcon;
@@ -225,7 +282,12 @@ export function editWhileDrawing(control, map){
   const clear = control._clearMeasure;
   control._clearMeasure = function(){
     selected = -1;
+    closing = false;
     onDragEnd();
+    if (closingLine){
+      control._layer.removeLayer(closingLine);
+      closingLine = null;
+    }
     return clear.apply(this, arguments);
   };
 

@@ -56,6 +56,7 @@ This file tracks the current state of this fork so future work can start from th
 - Opening the Share window no longer makes a task or project public by itself: the owner ticks Enabled
 - Plant Health works for orthophotos without an alpha band (the band count was one too low and the map showed Internal Server Error), and orthophotos with red, green, blue and nir but no alpha show their edge tiles
 - Measurement points can be selected, moved and deleted, while drawing (click a point, then drag it, click the map or press Delete) and afterwards (Edit points in the result); length, area and volume follow (`coreplugins/measure/public/editing.js`)
+- While drawing an area, the first point turns green with "Click to close the shape" when the pointer is on it, the closing side is shown, and a click there finishes the measurement
 - The Contours, object detection and measuring panels open at the top of the map, so they fit on small screens
 
 ### Local Image Rebuild (2026-10-30)
