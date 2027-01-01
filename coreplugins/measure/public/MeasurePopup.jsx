@@ -7,6 +7,16 @@ import { _, interpolate } from 'webodm/classes/gettext';
 import { systems, unitSystem, getUnitSystem } from 'webodm/classes/Units';
 import $ from 'jquery';
 import L from 'leaflet';
+import { PointEditor, measure } from './editing';
+
+const dms = (coordinate, positive, negative) => {
+  const pad = n => n < 10 ? "0" + n : "" + n;
+  const dd = Math.abs(coordinate),
+        d = Math.floor(dd),
+        m = Math.floor((dd - d) * 60),
+        s = Math.round((dd - d - m / 60) * 3600 * 100) / 100;
+  return `${pad(d)}° ${pad(m)}' ${pad(s)}" ${coordinate >= 0 ? positive : negative}`;
+};
 
 export default class MeasurePopup extends React.Component {
   static defaultProps = {
@@ -29,6 +39,8 @@ export default class MeasurePopup extends React.Component {
 
     this.state = {
         featureType,
+        model: props.model,
+        editing: false,
         volume: null, // to be calculated,
         baseMethod: localStorage.getItem("measure_base_method") || "triangulate",
         task: null,
@@ -38,6 +50,40 @@ export default class MeasurePopup extends React.Component {
     this.exportMeasurement = this.exportMeasurement.bind(this);
     this.getProperties = this.getProperties.bind(this);
     this.getGeoJSON = this.getGeoJSON.bind(this);
+
+    this.editor = new PointEditor(props.map, props.resultFeature, this.handlePointsChanged, this.handleEditDone);
+  }
+
+  // Length, area and position after a point was moved or deleted
+  handlePointsChanged = () => {
+    const latlngs = this.editor.getLatLngs();
+    const last = latlngs[latlngs.length - 1];
+    const { length, area } = measure(latlngs, this.state.featureType === "Polygon");
+
+    this.setState({
+      model: Object.assign({}, this.state.model, {
+        length,
+        area,
+        lastCoord: { dd: { x: last.lng, y: last.lat } }
+      }),
+      volume: null,
+      error: ""
+    });
+  }
+
+  handleEditPoints = e => {
+    e.preventDefault();
+    this.props.resultFeature.closePopup();
+    this.setState({editing: true});
+    this.editor.start();
+  }
+
+  handleEditDone = () => {
+    const { resultFeature } = this.props;
+    this.setState({editing: false});
+
+    resultFeature.openPopup(resultFeature.getBounds ? resultFeature.getBounds().getCenter() : resultFeature.getLatLng());
+    if (this.state.featureType == "Polygon") this.calculateVolume();
   }
 
   componentDidMount(){
@@ -67,6 +113,8 @@ export default class MeasurePopup extends React.Component {
 
   componentWillUnmount(){
     clearTimeout(this.fitTimeout);
+    this.editor.onDone = () => {};
+    this.editor.stop();
     this.props.resultFeature._measurePopup = null;
   }
 
@@ -74,8 +122,8 @@ export default class MeasurePopup extends React.Component {
     const us = systems[this.lastUnitSystem];
 
     const result = {
-      Length: us.length(this.props.model.length).value,
-      Area: us.area(this.props.model.area).value
+      Length: us.length(this.state.model.length).value,
+      Area: us.area(this.state.model.area).value
     };
     
     if (this.state.volume !== null && this.state.volume !== false){
@@ -112,7 +160,7 @@ export default class MeasurePopup extends React.Component {
   }
 
   calculateVolume(){
-    const { lastCoord } = this.props.model;
+    const { lastCoord } = this.state.model;
     let layers = this.getLayersAtCoords(L.latLng(
             lastCoord.dd.y,
             lastCoord.dd.x
@@ -191,7 +239,7 @@ export default class MeasurePopup extends React.Component {
   }
 
   render(){
-    const { volume, error, featureType } = this.state;
+    const { volume, error, featureType, model } = this.state;
     const us = unitSystem();
     this.lastUnitSystem = getUnitSystem();
 
@@ -203,8 +251,11 @@ export default class MeasurePopup extends React.Component {
       {label: _("Lowest"), method: 'lowest'}];
 
     return (<div className="plugin-measure popup">
-        {featureType == "Polygon" && <p>{_("Perimeter:")} {this.props.model.lengthDisplay}</p>}
-        {featureType == "Polygon" && <p>{_("Area:")} {this.props.model.areaDisplay}</p>}
+        {featureType == "Point" && <p>{dms(model.lastCoord.dd.y, "N", "S")} <span className="coorddivider">/</span> {dms(model.lastCoord.dd.x, "E", "W")}</p>}
+        {featureType == "Point" && <p>{model.lastCoord.dd.y.toFixed(6)} <span className="coorddivider">/</span> {model.lastCoord.dd.x.toFixed(6)}</p>}
+        {featureType == "LineString" && <p>{us.length(model.length).toString()}</p>}
+        {featureType == "Polygon" && <p>{_("Perimeter:")} {us.length(model.length).toString()}</p>}
+        {featureType == "Polygon" && <p>{_("Area:")} {us.area(model.area).toString()}</p>}
         {featureType == "Polygon" && volume === null && !error && <p>{_("Volume:")} <i>{_("computing…")}</i> <i className="fa fa-cog fa-spin fa-fw" /></p>}
         {typeof volume === "number" ? 
             [
@@ -219,6 +270,7 @@ export default class MeasurePopup extends React.Component {
             ]
         : ""}
         {error && <p>{_("Volume:")} <span className={"error theme-background-failed " + (error.length > 200 ? 'long' : '')}>{error}</span></p>}
+        <a href="#" onClick={this.handleEditPoints} className="export-measurements edit-points"><i className="fa fa-draw-polygon"></i> {featureType == "Point" ? _("Move point") : _("Edit points")}</a>
         <a href="#" onClick={this.exportMeasurement} className="export-measurements"><i className="fa fa-download"></i> {_("Export to GeoJSON")}</a>
     </div>);
   }

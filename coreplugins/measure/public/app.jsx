@@ -3,6 +3,7 @@ import 'leaflet-measure-ex/dist/leaflet-measure';
 import 'leaflet-measure-ex/dist/leaflet-measure.css';
 import './app.scss';
 import MeasurePopup from './MeasurePopup';
+import { editWhileDrawing } from './editing';
 import Utils from 'webodm/classes/Utils';
 import ReactDOM from 'ReactDOM';
 import React from 'React';
@@ -115,6 +116,9 @@ export default class App{
           measureToggle.innerHTML = '<i class="fas fa-ruler-combined" aria-hidden="true"></i>';
         }
 
+        // Before the wrappers below, which stop the events also when a point is selected
+        editWhileDrawing(measure, map);
+
         measure._setCaptureMarkerIcon = wrapCaptureMarkerIcon(measure._setCaptureMarkerIcon);
         measure._startMeasure = wrapMeasureStart(measure._startMeasure);
         measure._handleMeasureClick = wrapMeasureHandler(measure._handleMeasureClick);
@@ -153,10 +157,8 @@ export default class App{
             const $container = $("<div/>"),
                   $popup = $(popupContainer);
             
-            if (model.area !== 0){
-              // Erase measurements for area
-              $popup.children("p").empty();
-            }
+            // The popup shows the values itself, so that they follow edits of the points
+            $popup.children("p").remove();
             $popup.children("ul.tasks").before($container);
 
             ReactDOM.render(<MeasurePopup 
