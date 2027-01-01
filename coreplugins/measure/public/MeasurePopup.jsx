@@ -43,9 +43,30 @@ export default class MeasurePopup extends React.Component {
   componentDidMount(){
     if (this.state.featureType == "Polygon") this.calculateVolume();
     this.props.resultFeature._measurePopup = this;
+    this.fitPopup();
+  }
+
+  componentDidUpdate(){
+    this.fitPopup();
+  }
+
+  // The popup is measured before its content is ready: adjust its size,
+  // then move the map if a part of it is outside
+  fitPopup = () => {
+    clearTimeout(this.fitTimeout);
+    this.fitTimeout = setTimeout(() => {
+      const popup = this.props.resultFeature.getPopup && this.props.resultFeature.getPopup();
+      if (!popup || !popup.isOpen()) return;
+
+      const { autoPan } = popup.options;
+      popup.options.autoPan = true;
+      popup.update();
+      popup.options.autoPan = autoPan;
+    }, 50);
   }
 
   componentWillUnmount(){
+    clearTimeout(this.fitTimeout);
     this.props.resultFeature._measurePopup = null;
   }
 

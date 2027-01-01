@@ -12,7 +12,7 @@ from rasterio.transform import from_origin
 from rest_framework.test import APIClient
 
 from app.models import Project, ProjectClientShare, ProjectMonitoringRun, Task
-from app.plugins.functions import enable_plugin
+from app.plugins.functions import enable_plugin, get_plugin_by_name
 from app.services.monitoring.payloads import map_bounds
 from nodeodm import status_codes
 from .classes import BootTestCase
@@ -210,3 +210,13 @@ class TestForkSecurity(BootTestCase):
             west, south, east, north = map_bounds({"absolute_path": path, "bounds": bounds})
         self.assertTrue(57 < west < east < 58)
         self.assertTrue(-21 < south < north < -20)
+
+    def test_plugin_files_follow_updates(self):
+        plugin = get_plugin_by_name("measure")
+        url = plugin.get_include_js_urls()[0]
+        self.assertRegex(url, r"^/plugins/measure/main\.js\?v=[0-9a-f]{12}$")
+
+        res = self.owner_client.get(url)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["Cache-Control"], "no-cache")
+        self.assertIn(b"measure/build/app.js", b"".join(res.streaming_content))

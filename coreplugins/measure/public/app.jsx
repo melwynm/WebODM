@@ -51,7 +51,9 @@ export default class App{
             // popups. Auto-pan causes the basemap to move just after clicking,
             // which makes the marker appear in a different on-screen position than
             // the original click.
-            autoPan: false
+            autoPan: false,
+            minWidth: 240,
+            maxWidth: 300
           }),
           primaryLengthUnit: 'meters',
           secondaryLengthUnit: 'feet',

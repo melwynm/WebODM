@@ -9,6 +9,10 @@
         line-height: 1.5;
     }
 
+    .error{
+        background: transparent !important;
+    }
+
     .error.long{
         overflow: scroll;
         display: block;

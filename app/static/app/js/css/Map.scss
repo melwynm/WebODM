@@ -288,14 +288,12 @@
 
     .leaflet-control-measure,
     .leaflet-control-measure-interaction,
-    .leaflet-measure-resultpopup,
     .leaflet-measure-path-measurement{
         max-width: calc(100% - 28px);
         box-sizing: border-box;
     }
 
     .leaflet-control-measure-interaction,
-    .leaflet-measure-resultpopup,
     .leaflet-measure-path-measurement{
         width: 340px;
         border-radius: 18px;
@@ -307,6 +305,22 @@
         overflow: hidden auto;
     }
 
+    // The result of a measurement. Leaflet sets the size and place of its container,
+    // which has no width of its own, so only the wrapper in it can be styled
+    .leaflet-measure-resultpopup{
+        .leaflet-popup-content-wrapper{
+            border-radius: 18px;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            background: #0f172a !important;
+            color: #f8fafc !important;
+            box-shadow: 0 24px 48px -30px rgba(15, 23, 42, 0.78);
+        }
+
+        .leaflet-popup-tip{
+            background: #0f172a !important;
+        }
+    }
+
     .leaflet-measure-path-measurement .results,
     .leaflet-measure-path-measurement .tasks{
         width: auto;
@@ -315,7 +329,6 @@
     }
 
     .leaflet-control-measure-interaction,
-    .leaflet-measure-resultpopup,
     .leaflet-measure-path-measurement{
         max-height: calc(100% - 28px);
     }
@@ -383,7 +396,6 @@
         }
 
         .leaflet-control-measure-interaction,
-        .leaflet-measure-resultpopup,
         .leaflet-measure-path-measurement{
             left: 12px !important;
             right: 12px !important;

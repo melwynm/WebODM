@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging, os, sys, subprocess
 from abc import ABC
@@ -128,10 +129,22 @@ class PluginBase(ABC):
         return self.__class__.__module__
 
     def get_include_js_urls(self):
-        return [self.public_url(js_file) for js_file in self.include_js_files()]
+        return [self.versioned_url(js_file) for js_file in self.include_js_files()]
 
     def get_include_css_urls(self):
-        return [self.public_url(css_file) for css_file in self.include_css_files()]
+        return [self.versioned_url(css_file) for css_file in self.include_css_files()]
+
+    def versioned_url(self, path):
+        """
+        :return: public_url of a file, with a version that changes when its content does,
+                so that browsers do not use the file of an older version
+        """
+        url = self.public_url(path)
+        try:
+            with open(self.get_path("public", path), "rb") as f:
+                return "{}?v={}".format(url, hashlib.sha256(f.read()).hexdigest()[:12])
+        except OSError:
+            return url # Served by a mount point
 
     def public_url(self, path):
         """

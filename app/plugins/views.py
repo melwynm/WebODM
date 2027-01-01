@@ -52,7 +52,10 @@ def app_view_handler(request, plugin_name=None):
             ),
         )
         if view:
-            return view(request, *args, **kwargs)
+            response = view(request, *args, **kwargs)
+            # Browsers keep files without this header for weeks, also after an update
+            response['Cache-Control'] = 'no-cache'
+            return response
 
     raise Http404("No valid routes")
 
