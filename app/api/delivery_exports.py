@@ -1,4 +1,4 @@
-from django.http import HttpResponse
+from django.http import StreamingHttpResponse
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
@@ -11,10 +11,11 @@ class ProjectDeliveryExport(APIView):
 
     def get(self, request, project_pk=None):
         project = ProjectPermissionPolicy.get_project(request, project_pk, ProjectPermissionPolicy.VIEW)
-        filename, payload, _manifest = build_project_delivery_bundle(
+        filename, bundle, _manifest = build_project_delivery_bundle(
             project,
             template=request.query_params.get("template"),
         )
-        response = HttpResponse(payload, content_type="application/zip")
+        response = StreamingHttpResponse(bundle, content_type="application/zip")
+        response["Content-Length"] = len(bundle)
         response["Content-Disposition"] = 'attachment; filename="{}"'.format(filename)
         return response

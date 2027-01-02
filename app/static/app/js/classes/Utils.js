@@ -140,6 +140,18 @@ export default {
 
     isNumeric(n){
       return !isNaN(parseFloat(n)) && isFinite(n);
+    },
+
+    // Readable message for a failed API request
+    responseError(jqXHR, fallback){
+      const data = jqXHR && jqXHR.responseJSON;
+      if (Array.isArray(data) && data.length) return data.join(' ');
+      if (data && typeof data === 'object'){
+        if (data.detail) return data.detail;
+        const value = data[Object.keys(data)[0]];
+        if (value) return Array.isArray(value) ? value.join(' ') : String(value);
+      }
+      return fallback;
     }
 };
 

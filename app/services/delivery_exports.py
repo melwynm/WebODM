@@ -1,9 +1,9 @@
 import json
 import os
 import re
-from io import BytesIO
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+
+from zipstream.ng import ZipStream
 
 from app.services.commercial_readiness import build_project_commercial_readiness
 from app.services.project_reports import build_project_progress_report
@@ -49,7 +49,7 @@ def _issue_payload(issue):
 
 def _add_file_if_exists(bundle, path, arcname, manifest_assets):
     if path and os.path.isfile(path):
-        bundle.write(path, arcname)
+        bundle.add_path(path, arcname)
         manifest_assets.append({
             "path": arcname,
             "bytes": os.path.getsize(path),
@@ -67,6 +67,11 @@ def _task_asset_folder(task):
 
 
 def build_project_delivery_bundle(project, template=None):
+    """
+    Returns the file name, a stream with the ZIP content and the manifest.
+    Orthophotos can be many gigabytes, so files are read while the bundle is
+    being downloaded instead of being collected in memory.
+    """
     report = build_project_progress_report(project, template=template)
     readiness = build_project_commercial_readiness(project)
     issues = [
@@ -91,51 +96,50 @@ def build_project_delivery_bundle(project, template=None):
         },
     }
 
-    buffer = BytesIO()
-    with ZipFile(buffer, "w", ZIP_DEFLATED) as bundle:
-        bundle.writestr("progress_report.json", _json_bytes(report))
-        bundle.writestr("commercial_readiness.json", _json_bytes(readiness))
-        bundle.writestr("issues.json", _json_bytes({"results": issues}))
+    bundle = ZipStream(sized=True)
+    bundle.add(_json_bytes(report), "progress_report.json")
+    bundle.add(_json_bytes(readiness), "commercial_readiness.json")
+    bundle.add(_json_bytes({"results": issues}), "issues.json")
 
-        for task in project.task_set.filter(status=status_codes.COMPLETED).order_by("-created_at", "-id"):
-            folder = "tasks/{}/".format(_task_asset_folder(task))
-            for asset in DELIVERY_ASSETS:
-                if asset not in (task.available_assets or []):
-                    continue
-                try:
-                    asset_path = task.get_asset_download_path(asset)
-                except Exception:
-                    continue
-                _add_file_if_exists(bundle, asset_path, folder + asset, manifest["assets"])
+    for task in project.task_set.filter(status=status_codes.COMPLETED).order_by("-created_at", "-id"):
+        folder = "tasks/{}/".format(_task_asset_folder(task))
+        for asset in DELIVERY_ASSETS:
+            if asset not in (task.available_assets or []):
+                continue
+            try:
+                asset_path = task.get_asset_download_path(asset)
+            except Exception:
+                continue
+            _add_file_if_exists(bundle, asset_path, folder + asset, manifest["assets"])
 
-        for overlay in project.design_overlays.all():
-            filename = safe_bundle_name(overlay.source_filename or os.path.basename(overlay.file.name), "design-overlay")
-            _add_file_if_exists(
-                bundle,
-                getattr(overlay.file, "path", None),
-                "design_overlays/{}-{}".format(overlay.id, filename),
-                manifest["assets"],
-            )
+    for overlay in project.design_overlays.all():
+        filename = safe_bundle_name(overlay.source_filename or os.path.basename(overlay.file.name), "design-overlay")
+        _add_file_if_exists(
+            bundle,
+            getattr(overlay.file, "path", None),
+            "design_overlays/{}-{}".format(overlay.id, filename),
+            manifest["assets"],
+        )
 
-        for photo in project.field_photos.all():
-            filename = safe_bundle_name(photo.source_filename or os.path.basename(photo.image.name), "field-photo")
-            _add_file_if_exists(
-                bundle,
-                getattr(photo.image, "path", None),
-                "field_photos/{}-{}".format(photo.id, filename),
-                manifest["assets"],
-            )
+    for photo in project.field_photos.all():
+        filename = safe_bundle_name(photo.source_filename or os.path.basename(photo.image.name), "field-photo")
+        _add_file_if_exists(
+            bundle,
+            getattr(photo.image, "path", None),
+            "field_photos/{}-{}".format(photo.id, filename),
+            manifest["assets"],
+        )
 
-        disclaimer_path = _repo_root() / "COMMERCIAL_DISCLAIMERS.md"
-        if disclaimer_path.exists():
-            _add_file_if_exists(
-                bundle,
-                str(disclaimer_path),
-                "commercial_disclaimers.md",
-                manifest["assets"],
-            )
+    disclaimer_path = _repo_root() / "COMMERCIAL_DISCLAIMERS.md"
+    if disclaimer_path.exists():
+        _add_file_if_exists(
+            bundle,
+            str(disclaimer_path),
+            "commercial_disclaimers.md",
+            manifest["assets"],
+        )
 
-        bundle.writestr("manifest.json", _json_bytes(manifest))
+    bundle.add(_json_bytes(manifest), "manifest.json")
 
     filename = "{}-delivery-bundle.zip".format(safe_bundle_name(project.name, "project"))
-    return filename, buffer.getvalue(), manifest
+    return filename, bundle, manifest
