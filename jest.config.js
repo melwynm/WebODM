@@ -1,3 +1,5 @@
+const path = require("path");
+
 module.exports = {
   roots: ["./app/static/app/js"],
   moduleNameMapper: {
@@ -13,7 +15,9 @@ module.exports = {
     "<rootDir>/app/static/app/js/tests/setup/browserMock.js"
   ],
   transform: {
-    "^.+\\.[tj]sx?$": "babel-jest"
+    // The configuration file is named, so that it also applies to the plugin
+    // sources under coreplugins/, which have a package.json of their own
+    "^.+\\.[tj]sx?$": ["babel-jest", { configFile: path.resolve(__dirname, ".babelrc") }]
   },
   transformIgnorePatterns: [],
   testEnvironment: "jsdom",

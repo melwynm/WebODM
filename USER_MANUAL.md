@@ -362,6 +362,20 @@ Use terrain delta for:
 - Stockpile or terrain movement indication
 - Elevation change screening
 
+The fill, cut and net volumes leave out height differences at or under the noise limit shown in the layer details (0.05 by default, in the units of the elevation model). Two surveys of unchanged ground never agree exactly, and over a large site these small differences would add up to a volume that never moved. An administrator can change the limit with the `WO_MONITORING_NOISE_THRESHOLD` environment variable; the totals without the limit are shown beside it.
+
+### Measuring A Volume On The Map
+
+Draw a polygon with the measuring tool (ruler button). The result shows:
+
+- Above base (cut): the material above the base surface, such as a stockpile
+- Below base (fill): the hollows under the base surface
+- Net volume: cut minus fill
+
+Choose the base surface that fits the ground around the shape. Type a density in tonnes per cubic meter to get the weight of the material above the base.
+
+Use Save to project to keep a measurement under a name. Saved measurements are drawn in orange on the map of every task of the project, and can be hidden, exported with the other measurements, or deleted from their popup. Saving needs permission to change the project.
+
 Important limits:
 
 - Results depend on input quality and alignment.

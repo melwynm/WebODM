@@ -1,7 +1,9 @@
 # Priority Pipeline
 
-Last updated: 2026-12-31
+Last updated: 2027-01-02
 
+Maintenance note 2027-01-02: P9 volumes are now defensible: the measuring tool reports cut, fill and net separately with optional density and tonnage, terrain comparison leaves out height differences under a noise limit, and measurements can be saved with a project (`ProjectMeasurement`, `/api/projects/<id>/measurements/`).
+Maintenance note 2027-01-02: P12 stakeholder reports are now branded PDF files with maps, volumes, survey changes, issues and field photos, also in the client portal and the delivery ZIP.
 Maintenance note 2026-12-31: delivered features that were only reachable through the API or the command line now have dashboard and Operations controls: commercial readiness and delivery ZIP, report templates, client shares, design overlays, issue editing, 3D file checks, geometry correction, security and production checks, and demo projects.
 Maintenance note 2026-07-11: P1 mobile/field photo capture passed focused API and platform-audit regressions; feature validation reconciliation now supports key-scoped updates and explicit tested-timestamp refreshes.
 Maintenance note 2026-07-11: P2 AI-assisted issue detection now has a project Issues UI with source/task selection, bounded candidate previews, signed confirmation, idempotent creation, and controlled provider-failure handling.

@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-10-30
+Last updated: 2027-01-02
 
 ## Purpose
 
@@ -18,6 +18,22 @@ This file tracks the current state of this fork so future work can start from th
 - Reduce operational issues in local Docker and NodeODM setups
 
 ## Recently Completed
+
+### Trustworthy Volumes and Saved Measurements (2027-01-02)
+
+- The measuring tool no longer nets heaps against hollows: a polygon shows the volume above the base (cut), below the base (fill) and the net, instead of one number where 10 m³ above and 4 m³ below read as 6 m³ (`coreplugins/measure/volume.py`)
+- A density in t/m³ gives the weight of the material above the base; it is remembered in the browser and included in the GeoJSON export
+- Terrain comparison (DSM/DTM delta) leaves height differences at or under a noise limit out of the fill, cut and net volumes. The limit is 0.05 in elevation units by default, set with `WO_MONITORING_NOISE_THRESHOLD`. The unfiltered totals stay in the stats as `raw_*`, with `changed_area` and `compared_area`. The monitoring cache version is 4, so existing comparisons are generated again when opened
+- Measurements can be saved with a project and are drawn on the map again at the next visit: model `ProjectMeasurement` (migration 0064), API `/api/projects/<id>/measurements/`, always stored in meters, square meters, cubic meters and tonnes
+- Tests: `app/tests/test_api_project_measurements.py`, `app/static/app/js/tests/measureVolumes.test.js`
+
+### Branded PDF Reports (2027-01-02)
+
+- `?format=pdf` on the project, monitoring run and client portal reports gives a PDF with the logo, organization and theme color of the application: cover, site map, saved measurements with volumes and weight, change since the earlier survey, elevation and thermal maps, numbered issues, field photos and measured accuracy (`app/services/report_pdf.py`, `app/services/report_maps.py`)
+- Dashboard `Report`, `Delivery`, `Monitor` and the client portal open the PDF; `Delivery` has a `Prepared for` name; the delivery ZIP contains `project_report.pdf`
+- Only published monitoring runs are used, all open issues are listed (before, 12 at most), and damaged files are skipped
+- New dependency `reportlab`; the Carlito font (OFL) is in `app/static/app/fonts/carlito`
+- Tests: `app/tests/test_report_pdf.py`
 
 ### Hidden Features Added to the Interface (2026-12-31)
 

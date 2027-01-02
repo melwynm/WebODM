@@ -378,6 +378,8 @@ export default class LayersControlLayer extends React.Component {
             {stats ? <div><strong>{_('Cut Volume')}:</strong> {Math.abs(stats.negative_volume)}</div> : ''}
             {stats ? <div><strong>{_('Net Volume')}:</strong> {stats.net_volume}</div> : ''}
             {stats && stats.min_delta !== null ? <div><strong>{_('Delta Range')}:</strong> {stats.min_delta} / {stats.max_delta}</div> : ''}
+            {stats && stats.noise_threshold > 0 ? <div className="monitoring-noise-limit" title={_('Height differences at or under this limit are survey noise: they are left out of the fill, cut and net volumes.')}><strong>{_('Noise Limit')}:</strong> ±{stats.noise_threshold} ({_('without it')}: {_('fill')} {stats.raw_positive_volume}, {_('cut')} {Math.abs(stats.raw_negative_volume)})</div> : ''}
+            {stats && stats.changed_area !== undefined ? <div><strong>{_('Changed Area')}:</strong> {stats.changed_area} / {stats.compared_area}</div> : ''}
             {warnings.length > 0 ? <div className="text-warning">{warnings[0]}</div> : ''}
         </div>
         {this.props.separator ? <hr className="layer-separator" /> : ''}

@@ -140,7 +140,8 @@ class TestProjectMeasurementsApi(BootTestCase):
         self.project.save()
         anonymous = Client()
         response = anonymous.post(self.url(), json.dumps({'name': 'x', 'geometry': POLYGON}), content_type='application/json')
-        self.assertIn(response.status_code, (401, 403))
+        # Refused like every change of a project that the visitor may not make
+        self.assertIn(response.status_code, (401, 403, 404))
         self.assertEqual(ProjectMeasurement.objects.count(), 1)
 
 

@@ -4,6 +4,7 @@ import 'leaflet-measure-ex/dist/leaflet-measure.css';
 import './app.scss';
 import MeasurePopup from './MeasurePopup';
 import { editWhileDrawing } from './editing';
+import SavedMeasurements from './saved';
 import Utils from 'webodm/classes/Utils';
 import ReactDOM from 'ReactDOM';
 import React from 'React';
@@ -12,8 +13,17 @@ import { _, get_format } from 'webodm/classes/gettext';
 import { unitSystem } from 'webodm/classes/Units';
 
 export default class App{
-    constructor(map){
+    constructor(map, tiles = []){
         this.map = map;
+
+        // Projects of the tasks on the map: their saved measurements are shown
+        const projectIds = [];
+        (tiles || []).forEach(tile => {
+          const project = tile && tile.meta && tile.meta.task && tile.meta.task.project;
+          if (project && projectIds.indexOf(project) === -1) projectIds.push(project);
+        });
+        const saved = this.saved = new SavedMeasurements(map, projectIds);
+        saved.load();
 
         const measure = L.control.measure({
           position: 'topright',
@@ -144,6 +154,14 @@ export default class App{
             }
           });
 
+          // Saved measurements that are not being edited on the map right now
+          const shown = {};
+          map.eachLayer(layer => {
+            const mp = layer._measurePopup;
+            if (mp && mp.state.savedMeasurement) shown[mp.state.savedMeasurement.id] = true;
+          });
+          saved.toGeoJSON(shown).forEach(feature => features.push(feature));
+
           const geoJSON = {
             type: "FeatureCollection",
             features: features
@@ -151,6 +169,20 @@ export default class App{
 
           Utils.saveAs(JSON.stringify(geoJSON, null, 4), "measurements.geojson")
         });
+
+        if (projectIds.length > 0){
+          const toggleLabel = () => (saved.visible ? _("Hide saved measurements") : _("Show saved measurements")) + ` (${saved.count()})`;
+          const $btnSaved = $(`<br/><a href='#' class='js-start start saved-toggle'></a>`);
+          $btnSaved.appendTo($(measure.$startPrompt).children("ul.tasks"));
+          const $link = $btnSaved.filter("a");
+          $link.text(toggleLabel());
+          $link.on('click', e => {
+            e.preventDefault();
+            saved.toggle();
+            $link.text(toggleLabel());
+          });
+          map.on('savedmeasurementschanged', () => $link.text(toggleLabel()));
+        }
 
         map.on('measurepopupshown', ({popupContainer, model, resultFeature}) => {
             // Only modify area popup, length popup is fine as default
@@ -164,6 +196,8 @@ export default class App{
             ReactDOM.render(<MeasurePopup 
                                 model={model}
                                 resultFeature={resultFeature} 
+                                projectId={projectIds.length > 0 ? projectIds[0] : null}
+                                saved={saved}
                                 map={map} />, $container.get(0));
         });
     }
