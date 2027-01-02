@@ -9,7 +9,7 @@ import Utils from 'webodm/classes/Utils';
 import ReactDOM from 'ReactDOM';
 import React from 'React';
 import $ from 'jquery';
-import { _, get_format } from 'webodm/classes/gettext';
+import { _, get_format, interpolate } from 'webodm/classes/gettext';
 import { unitSystem } from 'webodm/classes/Units';
 
 export default class App{
@@ -192,6 +192,27 @@ export default class App{
             // The popup shows the values itself, so that they follow edits of the points
             $popup.children("p").remove();
             $popup.children("ul.tasks").before($container);
+
+            // "Delete" removes the drawing. When the measurement was saved with
+            // the project, ask whether the saved copy goes too: without this it
+            // would come back at the next visit
+            $popup.find("a.js-deletemarkup").on('click', () => {
+              const mp = resultFeature._measurePopup;
+              const m = mp && mp.state.savedMeasurement;
+              if (!m) return;
+
+              // After the measuring tool has removed the drawing
+              setTimeout(() => {
+                if (!window.confirm(interpolate(_("Also delete the saved measurement %(name)s from the project?"), { name: m.name }))) return;
+
+                $.ajax({ type: "DELETE", url: `/api/projects/${m.project}/measurements/${m.id}/` })
+                  .done(() => {
+                    saved.remove(m.id);
+                    map.fire("savedmeasurementschanged");
+                  })
+                  .fail(() => window.alert(_("Cannot delete this measurement. You may not have permission to change this project.")));
+              }, 0);
+            });
 
             ReactDOM.render(<MeasurePopup 
                                 model={model}
