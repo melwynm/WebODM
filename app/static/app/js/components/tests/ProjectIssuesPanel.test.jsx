@@ -143,4 +143,34 @@ describe('<ProjectIssuesPanel />', () => {
     expect(wrapper.find('select.project-issue-item__status').prop('disabled')).toBe(false);
     expect(wrapper.text()).toContain('Update rejected');
   });
+
+  it('edits an issue without changing its status', () => {
+    const ajax = jest.spyOn($, 'ajax').mockImplementation(() => completedRequest({...issue, title: 'Roof edge'}));
+    const wrapper = shallow(<ProjectIssuesPanel projectId={7} canEdit={true} />);
+    wrapper.setState({issues: [issue], loading: false});
+
+    wrapper.find('button.project-issue-edit').simulate('click');
+    wrapper.find('input#issue-title-7').simulate('change', {target: {value: 'Roof edge'}});
+    wrapper.find('form').simulate('submit', {preventDefault: () => {}});
+
+    expect(ajax.mock.calls[0][0]).toMatchObject({url: '/api/projects/7/issues/42/', type: 'PATCH'});
+    expect(JSON.parse(ajax.mock.calls[0][0].data).status).toBeUndefined();
+    expect(wrapper.state('issues')).toHaveLength(1);
+    expect(wrapper.text()).toContain('Roof edge');
+    expect(wrapper.find('button.project-issue-cancel')).toHaveLength(0);
+  });
+
+  it('deletes an issue only after confirmation', () => {
+    const ajax = jest.spyOn($, 'ajax').mockImplementation(() => completedRequest());
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+    const wrapper = shallow(<ProjectIssuesPanel projectId={7} canEdit={true} />);
+    wrapper.setState({issues: [issue], loading: false});
+
+    wrapper.find('button.project-issue-delete').simulate('click');
+    expect(ajax).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    wrapper.find('button.project-issue-delete').simulate('click');
+    expect(ajax.mock.calls[0][0].type).toBe('DELETE');
+    expect(wrapper.state('issues')).toHaveLength(0);
+  });
 });

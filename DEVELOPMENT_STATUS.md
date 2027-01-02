@@ -27,6 +27,15 @@ This file tracks the current state of this fork so future work can start from th
 - Measurements can be saved with a project and are drawn on the map again at the next visit: model `ProjectMeasurement` (migration 0064), API `/api/projects/<id>/measurements/`, always stored in meters, square meters, cubic meters and tonnes
 - Tests: `app/tests/test_api_project_measurements.py`, `app/static/app/js/tests/measureVolumes.test.js`
 
+### Hidden Features Added to the Interface (2026-12-31)
+
+- Project `Delivery` panel: commercial readiness checks and sign-off, report type, delivery ZIP, and client links (create, copy, change, turn off, delete)
+- Project `Overlays` panel: upload, download, and delete design overlays; project `Issues` panel: edit and delete issues
+- Task `Check files` shows the 3D model asset check; the Geometry Correction button appears on completed tasks and lists the corrected files
+- Operations page: security review, production check, and demo project creation
+- The delivery ZIP is streamed instead of being built in memory
+- Task rows and the Operations page are readable in the dark theme
+
 ### Map Measuring Tools and Monitor Panel (2026-12-31)
 
 - The measure plugin loads again: its stylesheet address had `?v=` after `.css`, so SystemJS ran it as a script and the ruler button was never added (`test_plugin_scripts.py`)

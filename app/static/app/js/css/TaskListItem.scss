@@ -680,6 +680,9 @@
 }
 
 #dashboard-app .task-list-item {
+    // theme.css paints odd and even rows in the light brand color, which hides the text in dark mode
+    background: var(--odm-bg-card, #ffffff);
+
     .expanded-panel {
         border-top-color: var(--odm-border, rgba(255, 255, 255, 0.05));
         background: var(--odm-bg-card, rgba(255, 255, 255, 0.02));

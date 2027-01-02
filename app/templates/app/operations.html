@@ -4,7 +4,7 @@
 {% block content %}
 <style>
     .operations-shell {
-        color: #1f2937;
+        color: var(--odm-text-primary, #1f2937);
         padding-bottom: 24px;
     }
     .operations-hero {
@@ -16,7 +16,7 @@
         margin: 0 0 6px;
     }
     .operations-hero p {
-        color: #667085;
+        color: var(--odm-text-secondary, #667085);
         margin: 0;
         max-width: 780px;
     }
@@ -26,14 +26,15 @@
         grid-template-columns: minmax(0, 1fr) minmax(360px, 0.8fr);
     }
     .operations-panel {
-        background: #fff;
-        border: 1px solid #d9e2ec;
+        background: var(--odm-bg-card, #fff);
+        border: 1px solid var(--odm-border, #d9e2ec);
         border-radius: 6px;
-        color: #1f2937;
+        color: var(--odm-text-primary, #1f2937);
         padding: 16px;
     }
-    .operations-panel h3 {
-        color: #1f2937;
+    .operations-panel h3,
+    .app-shell .operations-panel h3 {
+        color: var(--odm-text-primary, #1f2937);
         font-size: 16px;
         font-weight: 700;
         margin: 0 0 12px;
@@ -45,8 +46,8 @@
         margin-bottom: 14px;
     }
     .operations-metric {
-        background: #f8fafc;
-        border: 1px solid #d9e2ec;
+        background: var(--odm-bg-panel, #f8fafc);
+        border: 1px solid var(--odm-border, #d9e2ec);
         border-radius: 6px;
         padding: 10px;
     }
@@ -55,12 +56,13 @@
         font-size: 22px;
     }
     .operations-metric span {
-        color: #667085;
+        color: var(--odm-text-secondary, #667085);
         display: block;
         font-size: 11px;
         font-weight: 700;
         text-transform: uppercase;
     }
+    .operations-audit-item .operations-status,
     .operations-status {
         border-radius: 999px;
         display: inline-block;
@@ -69,18 +71,22 @@
         padding: 4px 8px;
         text-transform: uppercase;
     }
-    .operations-status--ok { background: #dcfce7; color: #166534; }
-    .operations-status--missing,
-    .operations-status--error { background: #fee2e2; color: #991b1b; }
+    .operations-audit-item .operations-status--ok { background: #dcfce7; color: #166534; }
+    .operations-audit-item .operations-status--warning { background: #fef3c7; color: #92400e; }
+    .operations-panel--wide { margin-bottom: 18px; }
+    .operations-checks { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 14px; }
+    .operations-checks label { font-weight: 400; margin: 0; }
+    .operations-audit-item .operations-status--missing,
+    .operations-audit-item .operations-status--error { background: #fee2e2; color: #991b1b; }
     .operations-audit-list {
-        border: 1px solid #edf2f7;
+        border: 1px solid var(--odm-border, #edf2f7);
         border-radius: 6px;
         max-height: 520px;
         overflow: auto;
     }
     .operations-audit-item {
         align-items: flex-start;
-        border-bottom: 1px solid #edf2f7;
+        border-bottom: 1px solid var(--odm-border, #edf2f7);
         display: flex;
         gap: 10px;
         justify-content: space-between;
@@ -93,21 +99,21 @@
         display: block;
     }
     .operations-audit-item span {
-        color: #667085;
+        color: var(--odm-text-secondary, #667085);
         display: block;
         font-size: 12px;
         margin-top: 3px;
     }
     .operations-panel label {
-        color: #344054 !important;
+        color: var(--odm-text-primary, #344054) !important;
     }
     .operations-help {
-        color: #667085;
+        color: var(--odm-text-secondary, #667085);
         font-size: 12px;
         margin-top: 4px;
     }
     .operations-results {
-        border-top: 1px solid #edf2f7;
+        border-top: 1px solid var(--odm-border, #edf2f7);
         margin-top: 16px;
         padding-top: 14px;
     }
@@ -132,8 +138,44 @@
 <div class="operations-shell">
     <div class="operations-hero">
         <h2>{% trans "Operations" %}</h2>
-        <p>{% trans "Run the operational tools that protect this WebODM fork without leaving the browser: platform hardening checks and OneDrive task intake." %}</p>
+        <p>{% trans "Run the operational tools that protect this WebODM fork without leaving the browser: security and production checks, platform hardening checks, OneDrive task intake and demo projects." %}</p>
     </div>
+
+    <section class="operations-panel operations-panel--wide" id="checks">
+        <h3>{% trans "Security and Production Checks" %}</h3>
+        <form method="get" action="#checks" class="operations-checks">
+            <button class="btn btn-primary" type="submit" name="check" value="security">
+                <i class="fa fa-lock"></i> {% trans "Run Security Review" %}
+            </button>
+            <button class="btn btn-primary" type="submit" name="check" value="production">
+                <i class="fa fa-server"></i> {% trans "Run Production Check" %}
+            </button>
+            <label><input type="checkbox" name="allow_http" value="1"{% if allow_http %} checked{% endif %}> {% trans "This server is only used on this computer or a trusted network (HTTPS not required)" %}</label>
+        </form>
+        {% if check_result %}
+            <h3>{{ check_result.label }}</h3>
+            <div class="operations-metrics">
+                <div class="operations-metric"><strong>{{ check_result.counts.error }}</strong><span>{% trans "Errors" %}</span></div>
+                <div class="operations-metric"><strong>{{ check_result.counts.warning }}</strong><span>{% trans "Warnings" %}</span></div>
+                <div class="operations-metric"><strong>{{ check_result.counts.ok }}</strong><span>{% trans "OK" %}</span></div>
+                <div class="operations-metric"><strong>{{ check_result.counts.total }}</strong><span>{% trans "Checked" %}</span></div>
+            </div>
+            <div class="operations-audit-list">
+                {% for result in check_result.results %}
+                    <div class="operations-audit-item">
+                        <div>
+                            <strong>{{ result.name }}</strong>
+                            <span>{{ result.detail }}</span>
+                            {% if result.remediation and not result.ok %}
+                                <span>{{ result.remediation }}</span>
+                            {% endif %}
+                        </div>
+                        <span class="operations-status operations-status--{{ result.status }}">{{ result.status }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
 
     <div class="operations-grid">
         <section class="operations-panel">
@@ -231,6 +273,20 @@
                             {% endfor %}
                         </tbody>
                     </table>
+                </div>
+            {% endif %}
+
+            {% if can_create_demo %}
+                <div class="operations-results">
+                    <h3>{% trans "Demo Projects" %}</h3>
+                    <p class="operations-help">{% trans "Adds three sample projects to your dashboard (construction, farm field and solar) with made-up maps, issues and client links. Running it again resets them." %}</p>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="create_demo_projects">
+                        <button class="btn btn-default" type="submit">
+                            <i class="fa fa-magic"></i> {% trans "Create Demo Projects" %}
+                        </button>
+                    </form>
                 </div>
             {% endif %}
         </section>
