@@ -1,6 +1,11 @@
 .plugin-measure.popup{
     display: grid;
-    gap: 10px;
+    gap: 6px;
+    // Never taller than the map: the list scrolls on small screens
+    max-height: calc(100vh - 260px);
+    min-height: 120px;
+    overflow-y: auto;
+    padding-right: 4px;
     color: inherit;
     justify-items: start;
 
