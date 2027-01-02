@@ -115,6 +115,11 @@ export default class MeasurePopup extends React.Component {
       const popup = this.props.resultFeature.getPopup && this.props.resultFeature.getPopup();
       if (!popup || !popup.isOpen()) return;
 
+      // Never taller than the map: Leaflet then scrolls the content of the
+      // popup, so that the lower buttons stay reachable on small screens
+      const mapHeight = this.props.map.getSize ? this.props.map.getSize().y : 0;
+      if (mapHeight > 0) popup.options.maxHeight = Math.max(140, mapHeight - 90);
+
       const { autoPan } = popup.options;
       popup.options.autoPan = true;
       popup.update();
