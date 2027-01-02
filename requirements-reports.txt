@@ -1,0 +1,3 @@
+# PDF reports (app/services/report_pdf.py). Kept apart from requirements.txt and installed in its
+# own Docker layer: a change there installs new versions of packages that are not pinned.
+reportlab==4.4.10

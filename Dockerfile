@@ -123,6 +123,12 @@ RUN --mount=type=cache,target=/root/.npm \
     npm install --no-fund --no-audit --progress=false --loglevel=error -g webpack@5.89.0 webpack-cli@5.1.4
 EOT
 
+# PDF reports. --no-deps keeps the packages installed above as they are
+# (reportlab needs pillow and charset-normalizer, which are already there).
+COPY requirements-reports.txt ./
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-deps -r requirements-reports.txt && python -c "import reportlab.platypus"
+
 # Copy remaining files
 COPY . ./
 

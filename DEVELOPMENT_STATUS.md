@@ -32,7 +32,7 @@ This file tracks the current state of this fork so future work can start from th
 - `?format=pdf` on the project, monitoring run and client portal reports gives a PDF with the logo, organization and theme color of the application: cover, site map, saved measurements with volumes and weight, change since the earlier survey, elevation and thermal maps, numbered issues, field photos and measured accuracy (`app/services/report_pdf.py`, `app/services/report_maps.py`)
 - Dashboard `Report`, `Delivery`, `Monitor` and the client portal open the PDF; `Delivery` has a `Prepared for` name; the delivery ZIP contains `project_report.pdf`
 - Only published monitoring runs are used, all open issues are listed (before, 12 at most), and damaged files are skipped
-- New dependency `reportlab`; the Carlito font (OFL) is in `app/static/app/fonts/carlito`
+- New dependency `reportlab` in `requirements-reports.txt`, in its own Docker layer so that the packages of `requirements.txt` stay as they are; the Carlito font (OFL) is in `app/static/app/fonts/carlito`
 - Tests: `app/tests/test_report_pdf.py`
 
 ### Hidden Features Added to the Interface (2026-12-31)
