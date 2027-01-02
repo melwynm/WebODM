@@ -253,13 +253,13 @@ export default class MeasurePopup extends React.Component {
     return (<div className="plugin-measure popup">
         {featureType == "Point" && <p>{dms(model.lastCoord.dd.y, "N", "S")} <span className="coorddivider">/</span> {dms(model.lastCoord.dd.x, "E", "W")}</p>}
         {featureType == "Point" && <p>{model.lastCoord.dd.y.toFixed(6)} <span className="coorddivider">/</span> {model.lastCoord.dd.x.toFixed(6)}</p>}
-        {featureType == "LineString" && <p>{us.length(model.length).toString()}</p>}
-        {featureType == "Polygon" && <p>{_("Perimeter:")} {us.length(model.length).toString()}</p>}
-        {featureType == "Polygon" && <p>{_("Area:")} {us.area(model.area).toString()}</p>}
+        {featureType == "LineString" && <p className="value">{_("Length:")} <strong>{us.length(model.length).toString()}</strong></p>}
+        {featureType == "Polygon" && <p className="value">{_("Perimeter:")} <strong>{us.length(model.length).toString()}</strong></p>}
+        {featureType == "Polygon" && <p className="value">{_("Area:")} <strong>{us.area(model.area).toString()}</strong></p>}
         {featureType == "Polygon" && volume === null && !error && <p>{_("Volume:")} <i>{_("computing…")}</i> <i className="fa fa-cog fa-spin fa-fw" /></p>}
         {typeof volume === "number" ? 
             [
-              <p>{_("Volume:")} {us.volume(volume).toString()}</p>,
+              <p className="value">{_("Volume:")} <strong>{us.volume(volume).toString()}</strong></p>,
               <p className="base-control">{_("Base surface:")} 
                 <select className="form-control" value={this.state.baseMethod} onChange={this.handleBaseMethodChange}>
                   {baseMethods.map(bm => 

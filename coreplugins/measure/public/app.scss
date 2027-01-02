@@ -179,6 +179,13 @@
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.6);
     cursor: move;
 
+    // In the middle of a side: becomes a point when dragged
+    &.middle{
+        border-width: 2px;
+        background: #38bdf8;
+        cursor: copy;
+    }
+
     &.selected{
         background: #f59e0b;
         transform-origin: center;
@@ -223,4 +230,27 @@
     &:before{
         border-top-color: #16a34a;
     }
+}
+
+// Readable sizes: the measuring control sets 10 to 11 pixels
+.leaflet-measure-resultpopup h3,
+.leaflet-control-measure h3{
+    font-size: 15px !important;
+}
+
+.leaflet-control-measure .results p{
+    font-size: 13px;
+
+    .heading{
+        font-size: 12px;
+    }
+}
+
+.leaflet-measure-resultpopup a.zoomto,
+.leaflet-measure-resultpopup a.deletemarkup,
+.leaflet-control-measure a.start,
+.leaflet-control-measure a.cancel,
+.leaflet-control-measure a.finish{
+    color: #0f172a !important;
+    font-size: 13px !important;
 }
