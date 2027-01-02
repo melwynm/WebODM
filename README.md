@@ -342,7 +342,7 @@ sudo su odm # Only in case you are running WebODM with a different user
 git pull origin master
 source python3-venv/bin/activate # If you are running a virtualenv
 npm install
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-reports.txt
 webpack --mode production
 python manage.py collectstatic --noinput
 python manage.py migrate
@@ -413,7 +413,7 @@ redis-server
 Then:
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-reports.txt
 sudo npm install -g webpack
 sudo npm install -g webpack-cli
 npm install
@@ -450,7 +450,7 @@ If you are using Windows and are unable to go past the `pip install -r requireme
 
 ```bash
 easy_install pillow
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-reports.txt
 ```
 
 On Windows make sure that all of your PATH environment variables are set properly. These commands:

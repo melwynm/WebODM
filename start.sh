@@ -50,7 +50,7 @@ if [ "$1" = "--setup-devenv" ] || [ "$2" = "--setup-devenv" ]; then
     cd /webodm
 
     echo Setup pip requirements...
-    pip install -r requirements.txt
+    pip install -r requirements.txt -r requirements-reports.txt
     if [ -f coreplugins/geometry_correction/requirements.txt ]; then
         pip install -r coreplugins/geometry_correction/requirements.txt
     fi
