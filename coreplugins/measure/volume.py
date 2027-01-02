@@ -98,19 +98,25 @@ def calc_volume(input_dem, pts=None, pts_epsg=None, geojson_polygon=None, decima
 
             base[np.isnan(rast_dem)] = np.nan
 
-            # Calculate volume
+            # Calculate volume. Material above the base (cut) and hollows
+            # below it (fill) are reported separately: summing them would
+            # let one hide the other.
             diff = rast_dem - base
-            volume = np.nansum(diff) * px_area
+            valid = ~np.isnan(diff)
+            above = float(np.sum(diff[valid & (diff > 0)])) * px_area
+            below = float(-np.sum(diff[valid & (diff < 0)])) * px_area
 
-            # import matplotlib.pyplot as plt
-            # fig, ax = plt.subplots()
-            # ax.imshow(base)
-            # plt.scatter(xs, ys, c=zs, cmap='viridis', s=50, edgecolors='k')
-            # plt.colorbar(label='Z values')
-            # plt.title('Debug')
-            # plt.show()
+            def r(v):
+                return float(np.round(v, decimals=decimals))
 
-            return {'output': np.abs(np.round(volume, decimals=decimals))}
+            return {'output': {
+                'cut': r(above),
+                'fill': r(below),
+                'net': r(above - below),
+                'volume': r(abs(above - below)),
+                'area': r(float(np.count_nonzero(valid)) * px_area),
+                'base_method': base_method,
+            }}
     except Exception as e:
         return {'error': str(e)}
 

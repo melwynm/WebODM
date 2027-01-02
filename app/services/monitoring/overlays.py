@@ -7,6 +7,7 @@ from rasterio.windows import Window, from_bounds, transform as window_transform
 from scipy.ndimage import sobel
 
 from .common import (
+    terrain_noise_threshold,
     CHANGE_ALPHA_GAIN, CHANGE_ALPHA_THRESHOLD, TERRAIN_ALPHA_GAIN, TERRAIN_ALPHA_THRESHOLD,
     MonitoringError, clamp_window, normalize_values, overlap_window_after_shift,
     percentile_range, preview_dimensions, read_preview, render_indexes, shifted_dataset_transform,
@@ -163,7 +164,11 @@ def build_change_overlay(reference_path, aligned_path, alignment, output_path):
                     )
                     output_ds.write(rgba, window=window)
 
-def build_terrain_delta_overlay(reference_path, compare_path, alignment, output_path):
+def build_terrain_delta_overlay(reference_path, compare_path, alignment, output_path, noise_threshold=None):
+    if noise_threshold is None:
+        noise_threshold = terrain_noise_threshold()
+    noise_threshold = max(0.0, float(noise_threshold))
+
     with rasterio.open(reference_path) as reference_ds, rasterio.open(compare_path) as compare_ds:
         output_window, output_bounds = overlap_window_after_shift(reference_ds, compare_ds, alignment)
         if output_window.width <= 0 or output_window.height <= 0:
@@ -192,6 +197,9 @@ def build_terrain_delta_overlay(reference_path, compare_path, alignment, output_
         pixel_area = abs(float(output_transform.a) * float(output_transform.e))
         positive_volume = 0.0
         negative_volume = 0.0
+        raw_positive_volume = 0.0
+        raw_negative_volume = 0.0
+        changed_pixels = 0
         min_delta = None
         max_delta = None
         valid_pixels = 0
@@ -250,8 +258,13 @@ def build_terrain_delta_overlay(reference_path, compare_path, alignment, output_
                     valid = ~np.ma.getmaskarray(delta)
                     if valid.any():
                         values = delta.data[valid].astype(np.float64)
-                        positive_volume += float(values[values > 0].sum() * pixel_area)
-                        negative_volume += float(values[values < 0].sum() * pixel_area)
+                        raw_positive_volume += float(values[values > 0].sum() * pixel_area)
+                        raw_negative_volume += float(values[values < 0].sum() * pixel_area)
+                        # Only differences larger than the survey noise count as cut or fill
+                        significant = values[np.abs(values) > noise_threshold]
+                        positive_volume += float(significant[significant > 0].sum() * pixel_area)
+                        negative_volume += float(significant[significant < 0].sum() * pixel_area)
+                        changed_pixels += int(significant.size)
                         valid_pixels += int(valid.sum())
                         block_min = float(values.min())
                         block_max = float(values.max())
@@ -269,6 +282,12 @@ def build_terrain_delta_overlay(reference_path, compare_path, alignment, output_
                 "min_delta": round(min_delta, 3) if min_delta is not None else None,
                 "max_delta": round(max_delta, 3) if max_delta is not None else None,
                 "valid_pixels": valid_pixels,
+                "noise_threshold": round(noise_threshold, 4),
+                "raw_positive_volume": round(raw_positive_volume, 3),
+                "raw_negative_volume": round(raw_negative_volume, 3),
+                "raw_net_volume": round(raw_positive_volume + raw_negative_volume, 3),
+                "changed_area": round(changed_pixels * pixel_area, 3),
+                "compared_area": round(valid_pixels * pixel_area, 3),
                 "units": "source CRS units cubed",
             },
         }

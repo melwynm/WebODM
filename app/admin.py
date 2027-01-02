@@ -23,7 +23,7 @@ from app.models import Plugin
 from app.models import Profile
 from app.plugins import get_plugin_by_name, enable_plugin, disable_plugin, delete_plugin, valid_plugin, \
     get_plugins_persistent_path, clear_plugins_cache, init_plugins
-from .models import Project, Task, Setting, Theme, ProjectIssue, ProjectDesignOverlay, ProjectFieldPhoto, \
+from .models import Project, Task, Setting, Theme, ProjectIssue, ProjectMeasurement, ProjectDesignOverlay, ProjectFieldPhoto, \
     ProjectClientShare, ProjectClientComment, ProjectMonitoringRun, FeatureValidation, AirTwinImportState, AirTwinWebhookDelivery
 from django import forms
 from codemirror2.widgets import CodeMirrorEditor
@@ -91,6 +91,16 @@ class ProjectIssueAdmin(admin.ModelAdmin):
 
 
 admin.site.register(ProjectIssue, ProjectIssueAdmin)
+
+
+class ProjectMeasurementAdmin(admin.ModelAdmin):
+    list_display = ('id', 'name', 'project', 'task', 'measurement_type', 'area_m2', 'cut_m3', 'fill_m3', 'created_by', 'updated_at')
+    list_filter = ('measurement_type', 'created_at', 'updated_at')
+    search_fields = ('name', 'notes', 'project__name', 'task__name', 'created_by__username')
+    readonly_fields = ('created_at', 'updated_at')
+
+
+admin.site.register(ProjectMeasurement, ProjectMeasurementAdmin)
 
 
 class ProjectDesignOverlayAdmin(admin.ModelAdmin):
