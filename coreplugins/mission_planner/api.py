@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime
 from xml.etree import ElementTree
 
+from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
@@ -16,6 +17,8 @@ from rest_framework.views import APIView
 from app.api.common import get_and_check_project
 from app.plugins import GlobalDataStore
 from django.utils.translation import gettext_lazy as _
+
+from . import dji
 
 
 def _get_store():
@@ -378,3 +381,40 @@ class ProjectMissionDetailView(APIView):
         missions = [m for m in missions if m.get('id') != mission_id]
         _save_project_missions(project.id, data, missions)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProjectMissionDJIView(APIView):
+    """ Shows what a mission plan becomes as a DJI flight, before downloading it """
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get_plan(self, request, project_pk, mission_id):
+        """ Returns (mission, plan, error response) """
+        project = get_and_check_project(request, project_pk)
+        _data, missions = _load_project_missions(project.id)
+        mission = next((m for m in missions if m.get('id') == mission_id), None)
+        if mission is None:
+            return None, None, Response({'error': _('Mission not found.')}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            return mission, dji.build_plan(mission.get('geometry'), dji.read_settings(request.query_params)), None
+        except dji.FlightPlanError as exc:
+            return mission, None, Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def get(self, request, project_pk=None, mission_id=None):
+        _mission, plan, error = self.get_plan(request, project_pk, mission_id)
+        if error is not None:
+            return error
+        summary = {k: v for k, v in plan.items() if k != 'flights'}
+        summary['paths'] = [flight['points'] for flight in plan['flights']]
+        return Response(summary)
+
+
+class ProjectMissionDJIDownloadView(ProjectMissionDJIView):
+    def get(self, request, project_pk=None, mission_id=None):
+        mission, plan, error = self.get_plan(request, project_pk, mission_id)
+        if error is not None:
+            return error
+        file_name, content = dji.build_file(mission.get('name'), plan)
+        content_type = 'application/zip' if file_name.endswith('.zip') else 'application/vnd.google-earth.kmz'
+        response = HttpResponse(content, content_type=content_type)
+        response['Content-Disposition'] = 'attachment; filename="%s"' % file_name
+        return response

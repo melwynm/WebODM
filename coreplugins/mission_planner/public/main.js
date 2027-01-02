@@ -40,6 +40,199 @@
     const ReactDOM = modules[1].default || modules[1];
     const h = React.createElement;
 
+    const DJI_DRONES = [
+      ['DJI Pilot 2', [
+        ['m3e', 'Mavic 3 Enterprise'],
+        ['m3t', 'Mavic 3 Thermal'],
+        ['m3m', 'Mavic 3 Multispectral'],
+        ['m30', 'Matrice 30'],
+        ['m30t', 'Matrice 30T'],
+        ['m4e', 'Matrice 4E'],
+        ['m4t', 'Matrice 4T']
+      ]],
+      ['DJI Fly', [
+        ['mavic3', 'Mavic 3 / 3 Classic / 3 Pro'],
+        ['air3', 'Air 3'],
+        ['air3s', 'Air 3S'],
+        ['mini4pro', 'Mini 4 Pro'],
+        ['mini5pro', 'Mini 5 Pro']
+      ]]
+    ];
+
+    const DJI_STEPS = {
+      pilot: [
+        'Copy the KMZ file to the remote controller with a USB cable or an SD card.',
+        'In DJI Pilot 2, open Flight Route, choose to import a KMZ and select the file.',
+        'Check the height, the lines and the camera on the map, then start the flight.'
+      ],
+      fly: [
+        'In DJI Fly, save a small waypoint flight near the site. The app cannot import, so this one is replaced.',
+        'Connect the phone or controller to a computer and open Android/data/dji.go.v5/files/waypoint (on iPhone: DJI Fly/wayline_mission).',
+        'Open the newest folder, give your KMZ the exact name of the KMZ in it, and replace that file. Use one saved flight for each KMZ.',
+        'Open the flight in DJI Fly and check the height and the points on the map before starting.'
+      ]
+    };
+
+    const FLIGHT_COLORS = ['#2a78d6', '#d9730d', '#188038', '#b3261e', '#8e44ad', '#0b7a8a'];
+
+    // Kept while the page is open, so the next plan starts from the same settings
+    let lastDJISettings = {drone: 'm3e', height: '80', front_overlap: '80', side_overlap: '70', speed: '8', direction: ''};
+
+    class DJIExport extends React.Component{
+      constructor(props){
+        super(props);
+        this.state = {settings: lastDJISettings, plan: null, error: '', loading: true};
+        this.request = 0;
+      }
+
+      componentDidMount(){
+        this.load();
+      }
+
+      componentWillUnmount(){
+        clearTimeout(this.timer);
+        this.request++;
+      }
+
+      url(path){
+        return `/api/plugins/mission_planner/project/${this.props.projectId}/missions/${this.props.mission.id}/dji${path}?` +
+          new URLSearchParams(this.state.settings).toString();
+      }
+
+      change(field, value){
+        const settings = Object.assign({}, this.state.settings, {[field]: value});
+        lastDJISettings = settings;
+        clearTimeout(this.timer);
+        // An answer to the previous settings must not be shown for these
+        this.request++;
+        this.setState({settings: settings, loading: true});
+        this.timer = setTimeout(() => this.load(), 400);
+      }
+
+      load(){
+        const request = ++this.request;
+        fetch(this.url(''), {credentials: 'same-origin'}).then(response => response.json().catch(() => ({})).then(json => {
+          if (!response.ok) throw new Error(json.error || 'Unable to prepare the flight.');
+          return json;
+        })).then(plan => {
+          if (request === this.request) this.setState({plan: plan, error: '', loading: false});
+        }).catch(err => {
+          if (request === this.request) this.setState({plan: null, error: err.message, loading: false});
+        });
+      }
+
+      renderNumber(field, label, unit, extra){
+        const id = 'mission-planner-dji-' + field;
+        return h('div', {key: field, className: 'form-group'}, [
+          h('label', {key: 'label', htmlFor: id}, `${label} (${unit})`),
+          h('input', Object.assign({
+            key: 'input',
+            id: id,
+            type: 'number',
+            className: 'form-control',
+            value: this.state.settings[field],
+            onChange: (e) => this.change(field, e.target.value)
+          }, extra))
+        ]);
+      }
+
+      renderSketch(plan){
+        const points = [].concat.apply([], plan.paths.concat(plan.outline));
+        const lons = points.map(p => p[0]), lats = points.map(p => p[1]);
+        const min = (list) => list.reduce((a, b) => Math.min(a, b)), max = (list) => list.reduce((a, b) => Math.max(a, b));
+        const west = min(lons), north = max(lats);
+        const shrink = Math.cos((north + min(lats)) / 2 * Math.PI / 180);
+        const width = (max(lons) - west) * shrink, height = north - min(lats);
+        const scale = 400 / Math.max(width, height, 1e-9);
+        const place = (p) => [(p[0] - west) * shrink * scale, (north - p[1]) * scale];
+        const text = (list) => list.map(p => place(p).map(v => v.toFixed(1)).join(',')).join(' ');
+        const start = place(plan.paths[0][0]);
+
+        return h('div', {key: 'sketch', className: 'mission-planner-dji-sketch'}, [
+          h('svg', {
+            key: 'svg',
+            viewBox: `-12 -12 ${width * scale + 24} ${height * scale + 24}`,
+            role: 'img',
+            'aria-label': 'Flight lines, north is up'
+          }, plan.outline.map((ring, i) => h('polygon', {
+            key: 'area' + i, points: text(ring), fill: 'currentColor', fillOpacity: 0.12, stroke: 'currentColor', strokeOpacity: 0.5
+          })).concat(plan.paths.map((path, i) => h('polyline', {
+            key: 'path' + i, points: text(path), fill: 'none', stroke: FLIGHT_COLORS[i % FLIGHT_COLORS.length], strokeWidth: 2
+          })), h('circle', {key: 'start', cx: start[0], cy: start[1], r: 6, fill: FLIGHT_COLORS[0]}))),
+          h('small', {key: 'legend'}, 'North is up. The dot is the first point.' +
+            (plan.paths.length > 1 ? ' Each colour is one flight.' : ''))
+        ]);
+      }
+
+      renderPlan(plan){
+        const facts = [
+          ['Photos', plan.photos],
+          ['Detail', `${plan.gsd} cm per pixel`],
+          ['Flying time', `about ${Math.max(1, Math.round(plan.minutes))} min`],
+          [plan.app === 'fly' ? 'Flights' : 'Batteries', plan.batteries],
+          ['Distance', plan.distance >= 1000 ? `${(plan.distance / 1000).toFixed(1)} km` : `${plan.distance} m`],
+          ['Photo every', `${plan.photo_spacing} m`]
+        ];
+        if (plan.area) facts.push(['Area', `${(plan.area / 10000).toFixed(2)} ha`]);
+        if (plan.line_spacing) facts.push(['Lines', `${plan.lines}, ${plan.line_spacing} m apart`]);
+        if (plan.direction !== null) facts.push(['Direction', `${plan.direction}\u00b0`]);
+
+        return h('div', {key: 'plan', className: 'mission-planner-dji-plan' + (this.state.loading ? ' loading' : '')}, [
+          this.renderSketch(plan),
+          h('div', {key: 'facts', className: 'mission-planner-dji-facts'}, [
+            h('table', {key: 'table', className: 'mission-planner-table'}, h('tbody', null, facts.map(f =>
+              h('tr', {key: f[0]}, [h('td', {key: 'name'}, f[0]), h('td', {key: 'value'}, h('strong', null, f[1]))])
+            ))),
+            h('small', {key: 'note'}, 'Flying time leaves out the way to the first point and back.')
+          ])
+        ]);
+      }
+
+      render(){
+        const { settings, plan, error, loading } = this.state;
+        const ready = plan && !loading;
+        return h('div', {className: 'mission-planner-dji'}, [
+          h('p', {key: 'title'}, [
+            h('button', {key: 'back', type: 'button', className: 'btn btn-xs btn-default', onClick: this.props.onClose},
+              h('i', {className: 'fa fa-arrow-left'}), ' All plans'),
+            h('strong', {key: 'name'}, ' ' + (this.props.mission.name || 'Untitled mission'))
+          ]),
+          h('div', {key: 'form', className: 'mission-planner-dji-form'}, [
+            h('div', {key: 'drone', className: 'form-group'}, [
+              h('label', {key: 'label', htmlFor: 'mission-planner-dji-drone'}, 'Drone'),
+              h('select', {
+                key: 'input',
+                id: 'mission-planner-dji-drone',
+                className: 'form-control',
+                value: settings.drone,
+                onChange: (e) => this.change('drone', e.target.value)
+              }, DJI_DRONES.map(group => h('optgroup', {key: group[0], label: group[0]}, group[1].map(d =>
+                h('option', {key: d[0], value: d[0]}, d[1])
+              ))))
+            ]),
+            this.renderNumber('height', 'Height', 'm', {min: 15, max: 500}),
+            this.renderNumber('speed', 'Speed', 'm/s', {min: 1, max: 15}),
+            this.renderNumber('front_overlap', 'Front overlap', '%', {min: 50, max: 95}),
+            this.renderNumber('side_overlap', 'Side overlap', '%', {min: 40, max: 95}),
+            this.renderNumber('direction', 'Direction', '\u00b0', {min: 0, max: 179, placeholder: 'Automatic'})
+          ]),
+          error ? h('div', {key: 'error', className: 'alert alert-danger'}, error) : null,
+          !plan && loading ? h('p', {key: 'loading'}, 'Preparing the flight\u2026') : null,
+          plan ? this.renderPlan(plan) : null,
+          plan ? h('ul', {key: 'warnings', className: 'mission-planner-dji-notes'}, plan.warnings.map((w, i) => h('li', {key: i}, w))) : null,
+          plan ? h('p', {key: 'download'}, h('a', {
+            className: 'btn btn-primary' + (ready ? '' : ' disabled'),
+            href: ready ? this.url('/download') : undefined,
+            'aria-disabled': !ready
+          }, h('i', {className: 'fa fa-download'}), plan.paths.length > 1 ? ` Download ${plan.paths.length} flights (ZIP)` : ' Download flight (KMZ)')) : null,
+          plan ? h('div', {key: 'steps'}, [
+            h('strong', {key: 'title'}, 'On the controller'),
+            h('ol', {key: 'list'}, DJI_STEPS[plan.app].map((s, i) => h('li', {key: i}, s)))
+          ]) : null
+        ]);
+      }
+    }
+
     class MissionPlannerManager extends React.Component{
       constructor(props){
         super(props);
@@ -52,6 +245,7 @@
           saving: false,
           deleting: false,
           editingId: null,
+          djiMission: null,
           form: {
             name: '',
             notes: '',
@@ -85,6 +279,7 @@
           saving: false,
           deleting: false,
           editingId: null,
+          djiMission: null,
           form: {name: '', notes: '', captureDate: '', geometry: ''},
           fileName: ''
         }, this.fetchMissions);
@@ -286,6 +481,13 @@
               onClick: () => this.downloadMission(mission)
             }, h('i', {className: 'fa fa-download'}), ' Download'),
             h('button', {
+              key: 'dji',
+              type: 'button',
+              className: 'btn btn-xs btn-default',
+              title: 'Make a flight for a DJI drone from this plan',
+              onClick: () => this.setState({djiMission: mission, error: ''})
+            }, h('i', {className: 'fa fa-plane'}), ' DJI flight'),
+            h('button', {
               key: 'edit',
               type: 'button',
               className: 'btn btn-xs btn-primary',
@@ -344,7 +546,11 @@
                 title: 'Close'
               }, '\u00d7')
             ]),
-            h('div', {className: 'mission-planner-body'}, [
+            this.state.djiMission ? h('div', {className: 'mission-planner-body'}, h(DJIExport, {
+              projectId: this.state.projectId,
+              mission: this.state.djiMission,
+              onClose: () => this.setState({djiMission: null})
+            })) : h('div', {className: 'mission-planner-body'}, [
               this.state.error ? h('div', {className: 'alert alert-danger'}, this.state.error) : null,
               h('form', {id: 'mission-planner-form', className: 'mission-planner-form', onSubmit: this.handleSubmit}, [
                 h('div', {className: 'row'}, [
@@ -409,7 +615,7 @@
               ])
             ]),
             h('div', {className: 'mission-planner-footer'}, [
-              this.state.editingId ? h('button', {
+              this.state.editingId && !this.state.djiMission ? h('button', {
                 type: 'button',
                 className: 'btn btn-link',
                 onClick: this.resetForm
@@ -419,7 +625,7 @@
                 className: 'btn btn-default',
                 onClick: this.close
               }, 'Close'),
-              h('button', {
+              this.state.djiMission ? null : h('button', {
                 type: 'submit',
                 form: 'mission-planner-form', // the button is outside of the form
                 className: 'btn btn-primary',
