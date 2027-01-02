@@ -1,12 +1,11 @@
-from django.http import HttpResponse
 from rest_framework import exceptions, permissions, serializers, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.renderers import BrowsableAPIRenderer, JSONRenderer, StaticHTMLRenderer
 from rest_framework.response import Response
 
 from app import models
 from app.api.issues import ProjectIssueSerializer
 from app.api.permissions import ProjectPermissionPolicy
+from app.api.reports import REPORT_RENDERERS, progress_report_response
 from app.services.monitoring import (
     MonitoringError,
     ensure_monitoring_products,
@@ -20,7 +19,7 @@ from app.services.monitoring_runs import (
     publish_monitoring_run,
     retry_monitoring_run,
 )
-from app.services.project_reports import REPORT_TEMPLATES, build_project_progress_report, render_progress_report_html
+from app.services.project_reports import REPORT_TEMPLATES, build_project_progress_report
 from worker import tasks as worker_tasks
 
 
@@ -141,7 +140,7 @@ class ProjectMonitoringRunSerializer(serializers.ModelSerializer):
         return request.build_absolute_uri(path) if request else path
 
     def get_report_url(self, obj):
-        path = "/api/projects/{}/monitoring-runs/{}/report/?format=html".format(obj.project_id, obj.id)
+        path = "/api/projects/{}/monitoring-runs/{}/report/?format=pdf".format(obj.project_id, obj.id)
         request = self.context.get("request")
         return request.build_absolute_uri(path) if request else path
 
@@ -223,7 +222,7 @@ class ProjectMonitoringRunViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=("get",),
-        renderer_classes=(JSONRenderer, BrowsableAPIRenderer, StaticHTMLRenderer),
+        renderer_classes=REPORT_RENDERERS,
     )
     def report(self, request, project_pk=None, pk=None):
         run = self.get_object()
@@ -232,6 +231,4 @@ class ProjectMonitoringRunViewSet(viewsets.ModelViewSet):
             template=run.report_template,
             monitoring_run=run,
         )
-        if (request.query_params.get("format") or "").lower() == "html":
-            return HttpResponse(render_progress_report_html(report), content_type="text/html; charset=utf-8")
-        return Response(report)
+        return progress_report_response(request, run.project, report)

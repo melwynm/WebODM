@@ -13,6 +13,7 @@ from .tiler import TileJson, Bounds, Metadata, Tiles, Export
 from .potree import Scene, CameraView
 from .monitoring import MonitoringCandidates, MonitoringCompare, MonitoringTiles, MonitoringTimeline
 from .issues import ProjectIssueViewSet
+from .measurements import ProjectMeasurementViewSet
 from .design_overlays import ProjectDesignOverlayViewSet
 from .field_photos import ProjectFieldPhotoViewSet
 from .client_portal import ClientPortalAPIView, ClientPortalCommentsAPIView, ClientPortalMonitoringRunReportAPIView, ClientPortalTaskAssetsAPIView, \
@@ -41,6 +42,7 @@ router.register(r'feature-validations', FeatureValidationViewSet, basename='feat
 tasks_router = routers.NestedSimpleRouter(router, r'projects', lookup='project')
 tasks_router.register(r'tasks', TaskViewSet, basename='projects-tasks')
 tasks_router.register(r'issues', ProjectIssueViewSet, basename='projects-issues')
+tasks_router.register(r'measurements', ProjectMeasurementViewSet, basename='projects-measurements')
 tasks_router.register(r'design-overlays', ProjectDesignOverlayViewSet, basename='projects-design-overlays')
 tasks_router.register(r'field-photos', ProjectFieldPhotoViewSet, basename='projects-field-photos')
 tasks_router.register(r'client-shares', ProjectClientShareViewSet, basename='projects-client-shares')

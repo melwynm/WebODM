@@ -8,6 +8,8 @@ const ProjectIssuesPanel = React.lazy(() => import(
   /* webpackChunkName: "project-issues-panel" */ './ProjectIssuesPanel'
 ));
 import MonitoringRunPanel from './MonitoringRunPanel';
+import ProjectDeliveryPanel from './ProjectDeliveryPanel';
+import DesignOverlaysPanel from './DesignOverlaysPanel';
 import UploadProgressBar from './UploadProgressBar';
 import ErrorMessage from './ErrorMessage';
 import EditProjectDialog from './EditProjectDialog';
@@ -46,6 +48,8 @@ class ProjectListItem extends React.Component {
       importing: false,
       showIssues: false,
       showMonitoringRuns: false,
+      showDelivery: false,
+      showOverlays: false,
       buttons: [],
       sortKey: "-created_at",
       filterTags: [],
@@ -146,6 +150,14 @@ class ProjectListItem extends React.Component {
 
   toggleMonitoringRuns(){
     this.setState({showMonitoringRuns: !this.state.showMonitoringRuns});
+  }
+
+  toggleDelivery = () => {
+    this.setState({showDelivery: !this.state.showDelivery});
+  }
+
+  toggleOverlays = () => {
+    this.setState({showOverlays: !this.state.showOverlays});
   }
 
   componentDidMount(){
@@ -523,7 +535,7 @@ class ProjectListItem extends React.Component {
   }
 
   viewProgressReport = () => {
-    window.open(`/api/projects/${this.state.data.id}/reports/progress?format=html`, "_blank", "noopener");
+    window.open(`/api/projects/${this.state.data.id}/reports/progress?format=pdf`, "_blank", "noopener");
   }
 
   handleImportTask = () => {
@@ -852,43 +864,54 @@ class ProjectListItem extends React.Component {
               </div> : ""}
 
               {numTasks > 0 ? 
-                [<i key="edit-icon" className='fa fa-globe'></i>
-                ,<a key="edit-text" href="javascript:void(0);" onClick={this.viewMap}>
+                <span><i className='fa fa-globe'></i> <a href="javascript:void(0);" onClick={this.viewMap}>
                   {_("View Map")}
-                </a>]
+                </a></span>
               : ""}
               
             {canEdit ? 
-                [<i key="edit-icon" className='far fa-edit'></i>
-                ,<a key="edit-text" href="javascript:void(0);" onClick={this.handleEditProject}> {_("Edit")}
-                </a>]
+                <span><i className='far fa-edit'></i> <a href="javascript:void(0);" onClick={this.handleEditProject}> {_("Edit")}
+                </a></span>
             : ""}
 
-            <i className='fa fa-map-marker'></i>
-            <a href="javascript:void(0);" onClick={this.toggleIssues}>
-              {_("Issues")} <i className={'fa fa-caret-' + (this.state.showIssues ? 'down' : 'right')}></i>
-            </a>
-
-            {canEdit ? [
-              <i key="monitoring-icon" className='fa fa-route'></i>,
-              <a key="monitoring-text" href="javascript:void(0);" onClick={this.toggleMonitoringRuns}>
-                {_("Monitoring")} <i className={'fa fa-caret-' + (this.state.showMonitoringRuns ? 'down' : 'right')}></i>
+            <span>
+              <i className='fa fa-map-marker'></i>
+              <a href="javascript:void(0);" onClick={this.toggleIssues}>
+                {_("Issues")} <i className={'fa fa-caret-' + (this.state.showIssues ? 'down' : 'right')}></i>
               </a>
-            ] : ""}
+            </span>
 
-            <i className='fa fa-file-pdf'></i>
-            <a href="javascript:void(0);" onClick={this.viewProgressReport}>
-              {_("Report")}
-            </a>
+            {canEdit ? <span><i className='fa fa-route'></i> <a href="javascript:void(0);" onClick={this.toggleMonitoringRuns}>
+                {_("Monitoring")} <i className={'fa fa-caret-' + (this.state.showMonitoringRuns ? 'down' : 'right')}></i>
+              </a></span> : ""}
+
+            <span>
+              <i className='fa fa-layer-group'></i>
+              <a href="javascript:void(0);" className="project-overlays-link" onClick={this.toggleOverlays}>
+                {_("Overlays")} <i className={'fa fa-caret-' + (this.state.showOverlays ? 'down' : 'right')}></i>
+              </a>
+            </span>
+
+            <span>
+              <i className='fa fa-handshake'></i>
+              <a href="javascript:void(0);" className="project-delivery-link" onClick={this.toggleDelivery}>
+                {_("Delivery")} <i className={'fa fa-caret-' + (this.state.showDelivery ? 'down' : 'right')}></i>
+              </a>
+            </span>
+
+            <span>
+              <i className='fa fa-file-pdf'></i>
+              <a href="javascript:void(0);" onClick={this.viewProgressReport}>
+                {_("Report")}
+              </a>
+            </span>
 
             {canDelete ?
-              [<i key="delete-icon" className='fa fa-trash project-link-danger'></i>
-              ,<a key="delete-text" className="project-link-danger" href="javascript:void(0);" onClick={this.handleHideProject(deleteWarning, this.handleDelete)}> {data.owned ? _("Delete") : _("Hide")}
-              </a>]
+              <span><i className='fa fa-trash project-link-danger'></i> <a className="project-link-danger" href="javascript:void(0);" onClick={this.handleHideProject(deleteWarning, this.handleDelete)}> {data.owned ? _("Delete") : _("Hide")}
+              </a></span>
             : (!canEdit && !data.owned ?
-              [<i key="hide-icon" className='far fa-eye-slash'></i>
-              ,<a key="hide-text" href="javascript:void(0);" onClick={this.handleHideProject(deleteWarning, this.handleDelete)}> {_("Delete")}
-              </a>]
+              <span><i className='far fa-eye-slash'></i> <a href="javascript:void(0);" onClick={this.handleHideProject(deleteWarning, this.handleDelete)}> {_("Delete")}
+              </a></span>
             : "")}
 
           </div>
@@ -936,6 +959,14 @@ class ProjectListItem extends React.Component {
 
           {this.state.showMonitoringRuns ?
             <MonitoringRunPanel projectId={this.state.data.id} />
+          : ""}
+
+          {this.state.showOverlays ?
+            <DesignOverlaysPanel projectId={this.state.data.id} canEdit={canEdit} />
+          : ""}
+
+          {this.state.showDelivery ?
+            <ProjectDeliveryPanel projectId={this.state.data.id} canEdit={canEdit} />
           : ""}
 
           {this.state.showTaskList ? 

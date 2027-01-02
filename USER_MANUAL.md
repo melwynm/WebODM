@@ -201,9 +201,9 @@ Supported overlay types:
 
 Workflow:
 
-1. Open the project.
-2. Add a design overlay.
-3. Upload the supported overlay file.
+1. On the dashboard, click `Overlays` on the project.
+2. Choose a name and the plan file.
+3. Click the upload button. Overlays can be downloaded or deleted from the same list.
 4. Open the map.
 5. Toggle the overlay in the layer control.
 6. Compare the overlay against the latest orthophoto.
@@ -230,6 +230,8 @@ Typical workflow:
 5. Link to a task when relevant.
 6. Add geometry when the issue is location-specific.
 7. Keep the status updated.
+
+To correct or remove an issue, use the edit and delete buttons next to it in the project's `Issues` panel.
 
 Recommended status discipline:
 
@@ -360,6 +362,20 @@ Use terrain delta for:
 - Stockpile or terrain movement indication
 - Elevation change screening
 
+The fill, cut and net volumes leave out height differences at or under the noise limit shown in the layer details (0.05 by default, in the units of the elevation model). Two surveys of unchanged ground never agree exactly, and over a large site these small differences would add up to a volume that never moved. An administrator can change the limit with the `WO_MONITORING_NOISE_THRESHOLD` environment variable; the totals without the limit are shown beside it.
+
+### Measuring A Volume On The Map
+
+Draw a polygon with the measuring tool (ruler button). The result shows:
+
+- Above base (cut): the material above the base surface, such as a stockpile
+- Below base (fill): the hollows under the base surface
+- Net volume: cut minus fill
+
+Choose the base surface that fits the ground around the shape. Type a density in tonnes per cubic meter to get the weight of the material above the base.
+
+Use Save to project to keep a measurement under a name. Saved measurements are drawn in orange on the map of every task of the project, and can be hidden, exported with the other measurements, or deleted from their popup. Saving needs permission to change the project.
+
 Important limits:
 
 - Results depend on input quality and alignment.
@@ -375,10 +391,14 @@ Workflow:
 1. Open the task.
 2. Open the 3D view.
 3. Inspect model completeness and texture quality.
-4. Use textured model QA to confirm whether key assets are present.
+4. On the dashboard, open the task and click `Check files` next to `3D Model` to see which model files are present and what is missing.
 5. If sharing with a client, use a client share link rather than exposing internal project access.
 
 If the model is missing, confirm that processing options generated the required model assets.
+
+### Geometry Correction
+
+`Geometry Correction` on a completed task straightens walls, floors, and edges in the point cloud, mesh, and orthophoto. The original files are not changed. When it finishes, the window lists the corrected copies for download. The button appears when the geometry correction plugin is enabled.
 
 ### Gaussian Splats
 
@@ -399,25 +419,31 @@ Workflow:
 
 1. Open the project dashboard.
 2. Click the project `Report` link.
-3. Review task counts, latest deliverables, issues, and project metadata.
-4. Use print/save PDF from the browser when a PDF handoff is needed.
+3. The PDF report opens in a new tab. Check the maps, volumes, issues and dates before sending it.
+4. Save it from the PDF viewer.
 5. Include caveats where AI, object detection, or monitoring deltas need human interpretation.
 
-Commercial report templates are available through the project progress report API:
+To use a commercial report template, click `Delivery` on the project, choose the report type, write the client name, and click `Open PDF report`. The same templates are available through the API:
 
 - `/api/projects/<project-id>/reports/progress?template=architecture_cad`
 - `/api/projects/<project-id>/reports/progress?template=agriculture_field`
 - `/api/projects/<project-id>/reports/progress?template=solar_inspection`
 
+Add `format=pdf` for the PDF file (with `client=<name>` for the "Prepared for" line) or `format=html` for a web page.
+
+The PDF has a cover with your logo, a summary, the site map, saved measurements with their volumes and weight, the change since the earlier survey, an elevation map, a thermal map when there is one, open issues numbered on a map, up to 12 field photos, and the surveys with their measured accuracy. Parts without data are left out. The change section uses the latest published monitoring run, so comparisons that are not approved yet do not appear.
+
+Administrators change the logo, organization name and website under `Administration` > `Brand`, and the color (header background) under `Theme`.
+
 If no template is supplied, the report uses the project's commercial readiness package when one has been selected. Each commercial template adds client review focus, evidence counters, and package-specific caveats.
 
-Client delivery bundles are available as ZIP exports:
+To hand over everything at once, click `Delivery` on the project and then `Download delivery ZIP`. The API address is:
 
 ```text
 /api/projects/<project-id>/delivery/export?template=<template-key>
 ```
 
-The bundle includes a manifest, progress report JSON, commercial readiness JSON, issue export, and available deliverable assets such as orthophoto, DSM, DTM, thermal orthophoto, design overlays, and field photos.
+The bundle includes a manifest, the PDF report, progress report JSON, commercial readiness JSON, issue export, and available deliverable assets such as orthophoto, DSM, DTM, thermal orthophoto, design overlays, and field photos.
 
 Delivery bundles also include `commercial_disclaimers.md` so client handoffs carry the standard caveats.
 
@@ -434,13 +460,13 @@ Share roles:
 
 Recommended workflow:
 
-1. Open the project.
-2. Create a client share.
+1. On the dashboard, click `Delivery` on the project.
+2. Under `Client links`, create a link.
 3. Choose a clear name, for example `Client Review - May 2026`.
 4. Choose viewer or reviewer role.
 5. Set an expiry date for commercial links.
 6. Send the portal link through a trusted channel.
-7. Disable the share after sign-off.
+7. Click `Turn off` or delete the link after sign-off.
 
 Security notes:
 
@@ -489,22 +515,24 @@ Administrators can use `/operations/` for operational checks and intake workflow
 
 The Operations page includes:
 
+- Security review and production check, run with a button.
 - Platform audit summary.
 - Protected file/route/service/model checks.
 - OneDrive folder intake form.
 - Dry-run support for intake.
+- Demo project creation.
 
 If platform audit reports missing or error items, stop upgrades or client operations until the cause is understood.
 
 ## 23. Demo Projects
 
-Administrators can create synthetic commercial demo projects for sales, onboarding, and internal training:
+Administrators can create synthetic commercial demo projects for sales, onboarding, and internal training. Click `Create Demo Projects` on the Operations page, or run:
 
 ```bash
 python manage.py createdemoprojects --owner <username>
 ```
 
-The command creates or updates three projects:
+This creates or updates three projects:
 
 - `Demo - Architecture CAD Orthomosaic`
 - `Demo - Agriculture Field Analysis`
@@ -543,7 +571,7 @@ Only use `--tested` after a real validation pass.
 
 ## 25. Production Readiness
 
-Before paid pilots or production launch, administrators should run:
+Before paid pilots or production launch, administrators should run the checks on the Operations page, or these commands:
 
 ```bash
 python manage.py productionreadiness
@@ -691,7 +719,7 @@ Before using the tool with a paying client:
 
 - Confirm the selected offer matches `COMMERCIAL_PACKAGES.md`.
 - Confirm the caveats in `COMMERCIAL_DISCLAIMERS.md` are acceptable for the client and contract.
-- Open the project commercial readiness endpoint at `/api/projects/<project-id>/commercial/readiness`.
+- Click `Delivery` on the project to open its commercial readiness checklist (API: `/api/projects/<project-id>/commercial/readiness`).
 - Select the correct commercial package: `basic_orthomosaic`, `architecture_cad`, `agriculture_field`, or `solar_inspection`.
 - Confirm the checklist has no `blocked` or `manual` items before client delivery.
 - Run `productionreadiness`.

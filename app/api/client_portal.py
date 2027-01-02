@@ -1,8 +1,7 @@
 import os
 
 from django.core.exceptions import SuspiciousFileOperation, ValidationError
-from django.http import Http404, HttpResponse
-from rest_framework.renderers import BrowsableAPIRenderer, JSONRenderer, StaticHTMLRenderer
+from django.http import Http404
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework import exceptions
 from rest_framework.response import Response
@@ -11,11 +10,12 @@ from rest_framework.views import APIView
 from app import models
 from app.api.issues import ProjectIssueSerializer
 from app.api.permissions import ProjectPermissionPolicy
+from app.api.reports import REPORT_RENDERERS, progress_report_response
 from app.api.tasks import download_file_response
 from app.models.project_issue import validate_geojson_geometry
 from app.security import path_traversal_check
 from app.services.textured_model_qa import build_textured_model_qa
-from app.services.project_reports import build_project_progress_report, render_progress_report_html
+from app.services.project_reports import build_project_progress_report
 
 
 def get_active_share(token):
@@ -40,7 +40,7 @@ def get_share_task(share, task_pk):
 def client_monitoring_run_payload(run, share=None):
     snapshot = run.report_snapshot or {}
     summary = snapshot.get('monitoring_run') or {}
-    report_url = '/api/client-shares/{}/monitoring-runs/{}/report/?format=html'.format(
+    report_url = '/api/client-shares/{}/monitoring-runs/{}/report/?format=pdf'.format(
         share.token if share else run.client_share.token,
         run.id,
     )
@@ -223,7 +223,7 @@ class ClientPortalAPIView(ClientPortalMixin, APIView):
 
 
 class ClientPortalMonitoringRunReportAPIView(ClientPortalMixin, APIView):
-    renderer_classes = (JSONRenderer, BrowsableAPIRenderer, StaticHTMLRenderer)
+    renderer_classes = REPORT_RENDERERS
 
     def get(self, request, token, run_pk):
         share = self.get_share()
@@ -244,9 +244,7 @@ class ClientPortalMonitoringRunReportAPIView(ClientPortalMixin, APIView):
             template=run.report_template,
             monitoring_run=run,
         )
-        if (request.query_params.get('format') or '').lower() == 'html':
-            return HttpResponse(render_progress_report_html(report), content_type='text/html; charset=utf-8')
-        return Response(report)
+        return progress_report_response(request, run.project, report)
 
 
 class ClientPortalCommentsAPIView(ClientPortalMixin, APIView):

@@ -60,10 +60,12 @@ class TestProjectDeliveryExportApi(BootTestCase):
         self.assertIn("application/zip", response["Content-Type"])
         self.assertIn("delivery-bundle.zip", response["Content-Disposition"])
 
-        with ZipFile(BytesIO(response.content)) as bundle:
+        self.assertTrue(response.streaming)
+        with ZipFile(BytesIO(b"".join(response.streaming_content))) as bundle:
             names = set(bundle.namelist())
             self.assertIn("manifest.json", names)
             self.assertIn("progress_report.json", names)
+            self.assertTrue(bundle.read("project_report.pdf").startswith(b"%PDF"))
             self.assertIn("commercial_readiness.json", names)
             self.assertIn("commercial_disclaimers.md", names)
             self.assertIn("issues.json", names)

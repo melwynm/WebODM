@@ -679,6 +679,12 @@
         flex: 0 0 130px;
     }
 
+    .project-issue-item__actions {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 6px;
+    }
+
     .monitoring-run-panel {
         margin: 0 -14px 14px;
         padding: 14px;

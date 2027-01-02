@@ -1,7 +1,10 @@
 # Priority Pipeline
 
-Last updated: 2026-10-27
+Last updated: 2027-01-02
 
+Maintenance note 2027-01-02: P9 volumes are now defensible: the measuring tool reports cut, fill and net separately with optional density and tonnage, terrain comparison leaves out height differences under a noise limit, and measurements can be saved with a project (`ProjectMeasurement`, `/api/projects/<id>/measurements/`).
+Maintenance note 2027-01-02: P12 stakeholder reports are now branded PDF files with maps, volumes, survey changes, issues and field photos, also in the client portal and the delivery ZIP.
+Maintenance note 2026-12-31: delivered features that were only reachable through the API or the command line now have dashboard and Operations controls: commercial readiness and delivery ZIP, report templates, client shares, design overlays, issue editing, 3D file checks, geometry correction, security and production checks, and demo projects.
 Maintenance note 2026-07-11: P1 mobile/field photo capture passed focused API and platform-audit regressions; feature validation reconciliation now supports key-scoped updates and explicit tested-timestamp refreshes.
 Maintenance note 2026-07-11: P2 AI-assisted issue detection now has a project Issues UI with source/task selection, bounded candidate previews, signed confirmation, idempotent creation, and controlled provider-failure handling.
 Maintenance note 2026-10-27: P16 Gaussian splat training and viewer and P17 in-app help center are registered in the roadmap, ledger, and platform audit. A 40-image end-to-end run trained a splat with GPU OpenSplat in the worker and rendered it in the bundled viewer; retraining now survives NodeODM task cleanup and worker restarts.
@@ -74,7 +77,7 @@ These workflow and platform capabilities are already available and should be pro
 | P9 | DSM/DTM Delta and Cut/Fill | Workflow | Working | Terrain change products beyond orthophoto-only comparison. |
 | P10 | Change Issues and Annotations | Workflow | Working | Promote detected changes into trackable issues and annotations with status. |
 | P11 | Advanced Alignment | Workflow | Working | Conservative rotation and scale correction when translation-only alignment confidence is weak. |
-| P12 | Stakeholder Reports | Workflow | Working | Export project progress as stakeholder-friendly web reports with print-to-PDF support. |
+| P12 | Stakeholder Reports | Workflow | Working | Export branded PDF reports with maps, volumes, survey changes, issues and field photos; a web page and JSON are also available. |
 | P13 | Design/BIM/Plan Overlays | Workflow | Working | Store project design overlays and render supported GeoJSON/Shapefile references on 2D maps. |
 | P14 | OneDrive Folder Task Intake | Workflow | Working | Create import tasks from a configured OneDrive-synced folder via the `onedriveintake` management command. |
 | P15 | Automated Monitoring Runs | Workflow | Working | Pair ready surveys, reuse or generate comparison products, attach AI-reviewed issues, snapshot a report, and publish through a client share. |
