@@ -6,7 +6,7 @@ from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform as transform_points, transform_bounds
 from rasterio.windows import Window, from_bounds, transform as window_transform
 
-MONITORING_CACHE_VERSION = 3
+MONITORING_CACHE_VERSION = 4
 PREVIEW_LONG_SIDE = 768
 MIN_VALID_PIXELS = 4096
 ALIGNMENT_ROTATION_CANDIDATES = (-3.0, -1.5, 0.0, 1.5, 3.0)
@@ -16,6 +16,23 @@ CHANGE_ALPHA_THRESHOLD = 18.0
 CHANGE_ALPHA_GAIN = 3.4
 TERRAIN_ALPHA_THRESHOLD = 0.05
 TERRAIN_ALPHA_GAIN = 48.0
+# Height differences smaller than this (in the units of the elevation model,
+# normally meters) are survey noise, not earth movement: they are left out of
+# the cut and fill totals. Override with WO_MONITORING_NOISE_THRESHOLD.
+TERRAIN_NOISE_THRESHOLD = 0.05
+
+
+def terrain_noise_threshold():
+    import os
+
+    raw = os.environ.get("WO_MONITORING_NOISE_THRESHOLD", "")
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return TERRAIN_NOISE_THRESHOLD
+    if not np.isfinite(value) or value < 0:
+        return TERRAIN_NOISE_THRESHOLD
+    return value
 
 
 class MonitoringError(Exception):
