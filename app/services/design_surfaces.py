@@ -165,9 +165,11 @@ def _height_hint(median, undulation, survey_heights):
     """
     A constant difference over the whole area is rarely earth to move: name the likely cause
     """
-    if survey_heights == 'same' and abs(undulation) >= 3 and abs(median - undulation) <= 2:
+    # Real earthworks come on top of the constant part
+    near = max(2.0, abs(median) / 2)
+    if survey_heights == 'same' and abs(undulation) >= 3 and abs(median - undulation) <= near:
         return 'gps_heights'
-    if survey_heights == 'gps' and abs(undulation) >= 3 and abs(median + undulation) <= 2:
+    if survey_heights == 'gps' and abs(undulation) >= 3 and abs(median + undulation) <= near:
         return 'sea_level_heights'
     if abs(median) >= 10:
         return 'different_reference'

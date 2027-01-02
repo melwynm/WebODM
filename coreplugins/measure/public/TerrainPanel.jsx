@@ -277,6 +277,7 @@ export default class TerrainPanel extends React.Component {
       </div>}
       {!result && !error && !noDesign && <p>{_("computing…")}</p>}
       {!result && !error && noDesign && !this.area && <p>{_("computing…")}</p>}
+      {result && current && heights === 'same' && Math.abs(result.undulation) >= 0.5 && <p className="note">{interpolate(_("The survey and the design are taken to have the same height reference. If the survey has GPS heights, choose it above: the difference is %(undulation)s m here."), { undulation: Math.abs(result.undulation).toFixed(2) })}</p>}
       {result && heights === 'gps' && <p className="note">{interpolate(_("Survey heights converted to sea level with the EGM96 geoid (%(undulation)s m here)."), { undulation: result.undulation.toFixed(2) })}</p>}
     </div>);
   }

@@ -187,6 +187,9 @@ class TestDesignServices(SimpleTestCase):
         design = self.design(dxf(*site(lambda x, y: 49)))
         wrong = self.compare(design)
         self.assertEqual(wrong["warnings"], ["gps_heights"])
+        # Also with 2 m of earth to move
+        self.assertEqual(self.compare(design, offset=-1)["warnings"], ["gps_heights"])
+        self.assertEqual(self.compare(design, survey_heights="gps", offset=-1)["warnings"], [])
         right = self.compare(design, survey_heights="gps")
         self.assertEqual(right["warnings"], [])
         self.assertAlmostEqual(right["median"], 1, delta=0.01)
