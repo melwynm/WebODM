@@ -139,3 +139,9 @@
 .mission-planner-dji-notes {
     padding-left: 20px;
 }
+
+/* The theme gives links another color under the mouse, which is hard to read on a button */
+.mission-planner-dji a.btn-primary:hover,
+.mission-planner-dji a.btn-primary:focus {
+    color: #fff;
+}
