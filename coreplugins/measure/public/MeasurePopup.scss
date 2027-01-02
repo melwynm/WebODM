@@ -1,6 +1,8 @@
 .plugin-measure.popup{
     display: grid;
-    gap: 10px;
+    gap: 6px;
+    // The height is limited by the popup itself (maxHeight, see fitPopup)
+    padding-right: 4px;
     color: inherit;
     justify-items: start;
 
@@ -92,4 +94,11 @@
     p.value.name strong{
         font-size: 16px;
     }
+}
+
+// Scrolling popup on small maps: keep the look of the measuring popups
+.leaflet-measure-resultpopup .leaflet-popup-scrolled{
+    border: none;
+    overflow-y: auto;
+    overflow-x: hidden;
 }
