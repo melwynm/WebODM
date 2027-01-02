@@ -86,6 +86,29 @@ class DesignOverlaysPanel extends React.Component {
     }, _('Cannot delete design overlay.'));
   }
 
+  saveEpsg = (overlay, value) => {
+    const epsg = parseInt(value, 10);
+    if (this.state.busy || !epsg || epsg === overlay.epsg) return;
+
+    this.request({
+      url: this.url(overlay.id),
+      type: 'PATCH',
+      contentType: 'application/json',
+      data: JSON.stringify({epsg})
+    }, changed => {
+      this.setState(prevState => ({overlays: prevState.overlays.map(item => item.id === changed.id ? changed : item)}));
+    }, _('Cannot change the coordinate system.'));
+  }
+
+  heights = overlay => {
+    const layers = ((overlay.details || {}).layers || []).filter(layer => layer.has_heights);
+    if (!layers.length) return _('No heights: drawn on the map only');
+    return interpolate(_('Heights from %(min)s to %(max)s m'), {
+      min: Math.min(...layers.map(layer => layer.min_height)),
+      max: Math.max(...layers.map(layer => layer.max_height))
+    });
+  }
+
   render(){
     const { canEdit, projectId } = this.props;
     const { overlays, loading, busy, error } = this.state;
@@ -96,10 +119,10 @@ class DesignOverlaysPanel extends React.Component {
           <h4 id={`overlays-title-${projectId}`}>{_('Design overlays')}</h4>
           {canEdit ? <label className={'btn btn-primary btn-xs' + (busy ? ' disabled' : '')}>
             <i className={'fa ' + (busy ? 'fa-circle-notch fa-spin' : 'fa-plus')}></i> {_('Add overlay')}
-            <input type="file" className="sr-only" accept=".geojson,.json,.zip" disabled={busy} onChange={this.upload} />
+            <input type="file" className="sr-only" accept=".dxf,.geojson,.json,.zip" disabled={busy} onChange={this.upload} />
           </label> : ''}
         </header>
-        <div className="delivery-item__detail">{_('Plans drawn over the project maps, as GeoJSON or a zipped Shapefile.')}</div>
+        <div className="delivery-item__detail">{_('Plans drawn over the project maps, as DXF, GeoJSON or a zipped Shapefile. With heights, they can be compared with the terrain: draw an area on the map, then choose "Compare with design".')}</div>
         {error ? <div className="alert alert-warning" role="alert">{error}</div> : ''}
 
         {loading ? <div role="status"><i className="fa fa-circle-notch fa-spin"></i> {_('Loading design overlays...')}</div> :
@@ -108,6 +131,13 @@ class DesignOverlaysPanel extends React.Component {
               <div>
                 <strong>{overlay.name}</strong>
                 <div className="delivery-item__detail">{overlay.source_filename} · {overlay.created_by} · {new Date(overlay.created_at).toLocaleDateString()}</div>
+                {overlay.details ? <div className="delivery-item__detail">{this.heights(overlay)}</div> : ''}
+                {overlay.extension === 'dxf' ? <form className="design-overlay__epsg" onSubmit={e => { e.preventDefault(); this.saveEpsg(overlay, e.target.elements.epsg.value); }}>
+                  <label htmlFor={`overlay-epsg-${overlay.id}`}>{_('Coordinate system: EPSG')}</label>
+                  <input key={overlay.epsg} id={`overlay-epsg-${overlay.id}`} name="epsg" type="number" min="1" className="form-control" defaultValue={overlay.epsg} disabled={!canEdit || busy} />
+                  {canEdit ? <button type="submit" className="btn btn-default btn-sm" disabled={busy}>{_('Change')}</button> : ''}
+                </form> : ''}
+                {overlay.details && overlay.details.far_away_m ? <div className="alert alert-warning" role="alert">{interpolate(_('This design is %(distance)s km away from the surveys of this project. Its coordinate system is probably another one.'), {distance: Math.round(overlay.details.far_away_m / 1000)})}</div> : ''}
               </div>
               <div className="client-share__actions">
                 <a className="btn btn-default btn-sm" href={overlay.file_url} download={overlay.source_filename} title={_('Download')} aria-label={`${_('Download')}: ${overlay.name}`}><i className="fa fa-download"></i></a>

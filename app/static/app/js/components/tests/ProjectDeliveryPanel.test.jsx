@@ -158,6 +158,23 @@ describe('project delivery', () => {
     });
   });
 
+  it('shows the heights of a drawing and changes its coordinate system', () => {
+    const overlay = {id: 4, name: 'Platform', extension: 'dxf', epsg: 32740, source_filename: 'platform.dxf', file_url: '/x', created_by: 'admin', created_at: '2027-01-02T00:00:00Z',
+      details: {has_heights: true, far_away_m: 812000, layers: [{name: 'A', has_heights: true, min_height: 58, max_height: 60}, {name: 'B', has_heights: true, min_height: 59, max_height: 63.5}, {name: 'C', has_heights: false}]}};
+    jest.spyOn($, 'getJSON').mockImplementation(() => completed([overlay]));
+    const ajax = jest.spyOn($, 'ajax').mockImplementation(() => completed({...overlay, epsg: 3337, details: {...overlay.details, far_away_m: null}}));
+    const wrapper = shallow(<DesignOverlaysPanel projectId={7} canEdit={true} />);
+    expect(wrapper.find('.design-overlay').text()).toContain('Heights from');
+    expect(wrapper.find('.design-overlay .alert')).toHaveLength(1);
+
+    const submit = value => wrapper.find('.design-overlay__epsg').simulate('submit', {preventDefault: () => {}, target: {elements: {epsg: {value}}}});
+    submit('32740');
+    expect(ajax).not.toHaveBeenCalled();
+    submit('3337');
+    expect(ajax.mock.calls[0][0]).toMatchObject({url: '/api/projects/7/design-overlays/4/', type: 'PATCH', data: '{"epsg":3337}'});
+    expect(wrapper.find('.design-overlay .alert')).toHaveLength(0);
+  });
+
   it('lists and deletes design overlays', () => {
     const overlay = {id: 3, name: 'Site plan', source_filename: 'plan.geojson', file_url: '/media/plan.geojson', created_by: 'admin', created_at: '2026-12-01T00:00:00Z'};
     jest.spyOn($, 'getJSON').mockImplementation(() => completed([overlay]));

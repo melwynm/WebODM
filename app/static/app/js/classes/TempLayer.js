@@ -2,8 +2,20 @@ import shp from 'shpjs';
 import { _, interpolate } from './gettext';
 import Utils from './Utils';
 
-export function addTempLayer(file, cb) {
-  let maxSize = 5242880;
+// CAD colors that can't be told apart from the photo, or that only mean "default"
+const DEFAULT_DRAWING_COLOR = '#00e5ff';
+const MAX_TEXT_LABELS = 300;
+
+const drawingColor = feature => {
+  const color = (feature.properties || {})._color;
+  return !color || color === '#ffffff' || color === '#000000' ? DEFAULT_DRAWING_COLOR : color;
+};
+
+// @param opts.maxSize {Number} in bytes
+// @param opts.drawing {Boolean} made from a CAD drawing: keep its colors and texts
+// @param opts.renderer {L.Renderer} for drawings with many lines
+export function addTempLayer(file, cb, opts = {}) {
+  let maxSize = opts.maxSize || 5242880;
 
   //random color for each feature
   let getColor = () => {
@@ -12,7 +24,7 @@ export function addTempLayer(file, cb) {
 
   if (file && file.size > maxSize) {
     let err = {};
-    err.message = interpolate(_("%(file)s is bigger than 5 MB."), { file: file.name });
+    err.message = interpolate(_("%(file)s is bigger than %(size)s MB."), { file: file.name, size: Math.round(maxSize / 1048576) });
     cb(err);
   } else {
     //get just the first file
@@ -50,9 +62,20 @@ export function addTempLayer(file, cb) {
   }
 
   let addLayer = (_geojson) => {
+    const many = (_geojson.features || []).length > 1000;
+    const pathOptions = opts.renderer && many ? { renderer: opts.renderer, pane: opts.renderer.options.pane } : {};
+    const texts = opts.drawing ? _geojson.features.filter(f => f.properties && f.properties.Text).length : 0;
+
     let tempLayer =
       L.geoJson(_geojson, {
+        ...pathOptions,
         style: function (feature) {
+          if (opts.drawing) return {
+            opacity: 1,
+            weight: 2,
+            fillOpacity: 0.08,
+            color: drawingColor(feature)
+          };
           return {
             opacity: 1,
             fillOpacity: 0.7,
@@ -61,6 +84,19 @@ export function addTempLayer(file, cb) {
         },
         //for point layers
         pointToLayer: function (feature, latlng) {
+          if (opts.drawing){
+            const text = (feature.properties || {}).Text;
+            if (text && texts <= MAX_TEXT_LABELS) return L.marker(latlng, {
+              interactive: false,
+              keyboard: false,
+              icon: L.divIcon({
+                className: 'design-overlay-text',
+                iconSize: null,
+                html: `<span style="color: ${drawingColor(feature)}">${Utils.escapeHtml(text)}</span>`
+              })
+            });
+            return L.circleMarker(latlng, { ...pathOptions, radius: 3, weight: 2, color: drawingColor(feature), opacity: 1, fillOpacity: 0.7 });
+          }
           return L.circleMarker(latlng, {
             radius: 6,
             color: getColor(),
@@ -72,7 +108,7 @@ export function addTempLayer(file, cb) {
         onEachFeature: function (feature, layer) {
           if (feature.properties) {
             if (feature.properties) {
-              layer.bindPopup(Object.keys(feature.properties).map(function (k) {
+              layer.bindPopup(Object.keys(feature.properties).filter(k => k !== '_color').map(function (k) {
                 return "<strong>" + Utils.escapeHtml(k) + ":</strong> " + Utils.escapeHtml(feature.properties[k]);
               }).join("<br />"), {
                   maxHeight: 200
@@ -87,7 +123,7 @@ export function addTempLayer(file, cb) {
   }
 }
 
-export function addRemoteLayer(url, filename, cb) {
+export function addRemoteLayer(url, filename, cb, opts = {}) {
   fetch(url, { credentials: 'same-origin' })
     .then(response => {
       if (!response.ok) throw new Error(interpolate(_("Cannot load overlay: %(file)s"), { file: filename }));
@@ -95,7 +131,7 @@ export function addRemoteLayer(url, filename, cb) {
     })
     .then(blob => {
       const file = new File([blob], filename || "design-overlay.geojson", { type: blob.type });
-      addTempLayer(file, cb);
+      addTempLayer(file, cb, opts);
     })
     .catch(cb);
 }

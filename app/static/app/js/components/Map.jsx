@@ -29,7 +29,7 @@ import '../vendor/leaflet/Leaflet.Ajax';
 import 'rbush';
 import '../vendor/leaflet/leaflet-markers-canvas';
 import '../vendor/leaflet/Leaflet.SideBySide/leaflet-side-by-side';
-import { _ } from '../classes/gettext';
+import { _, interpolate } from '../classes/gettext';
 import UnitSelector from './UnitSelector';
 import MonitoringCompareButton from './MonitoringCompareButton';
 import { unitSystem, toMetric } from '../classes/Units';
@@ -105,10 +105,29 @@ class Map extends React.Component {
     return project.id || (tile && tile.meta && tile.meta.task && tile.meta.task.project);
   }
 
+  fetchDesignOverlay = (overlay, cb) => {
+    if (overlay.extension !== 'dxf'){
+      addRemoteLayer(overlay.file_url, overlay.source_filename || overlay.name, cb);
+      return;
+    }
+
+    // The server makes a GeoJSON from the drawing. Drawings with many lines are
+    // drawn on a canvas, under the measurements so that these can still be clicked
+    if (!this.designRenderer){
+      this.map.createPane('designOverlays').style.zIndex = 390;
+      this.designRenderer = Leaflet.canvas({pane: 'designOverlays', tolerance: 4});
+    }
+    addRemoteLayer(overlay.map_url, `${overlay.name}.geojson`, cb, {
+      drawing: true,
+      maxSize: 100 * 1048576,
+      renderer: this.designRenderer
+    });
+  }
+
   addDesignOverlayLayer = (overlay) => {
     if (!overlay || !overlay.is_map_overlay || !overlay.file_url) return;
 
-    addRemoteLayer(overlay.file_url, overlay.source_filename || overlay.name, (err, layer) => {
+    this.fetchDesignOverlay(overlay, (err, layer) => {
       if (err){
         this.setState({ error: err.message || JSON.stringify(err) });
         return;
@@ -155,7 +174,7 @@ class Map extends React.Component {
       processData: false,
       contentType: false
     }).done(overlay => done(null, overlay))
-      .fail(xhr => done(new Error(xhr.responseText || _("Cannot save design overlay."))));
+      .fail(xhr => done(new Error(Utils.responseError(xhr, _("Cannot save design overlay.")))));
   }
 
   fieldPhotoTitle = (photo) => {
@@ -1177,7 +1196,7 @@ _('Example:'),
           this.setState({showLoading: true});
           const addLayerFromFile = overlay => {
             const layerSource = overlay && overlay.file_url ?
-              (cb => addRemoteLayer(overlay.file_url, overlay.source_filename || overlay.name, cb)) :
+              (cb => this.fetchDesignOverlay(overlay, cb)) :
               (cb => addTempLayer(file, cb));
 
             layerSource((err, tempLayer, filename) => {
@@ -1189,8 +1208,17 @@ _('Example:'),
               this.setState(update(this.state, {
                  overlays: {$push: [tempLayer]}
               }));
-              //zoom to all features
-              this.map.fitBounds(tempLayer.getBounds());
+              const farAway = overlay && overlay.details && overlay.details.far_away_m;
+              if (farAway){
+                this.setState({ error: interpolate(_("%(name)s is %(distance)s km away from the survey, so its coordinate system is probably not EPSG:%(epsg)s. Change it on the dashboard, under Overlays."), {
+                  name: overlay.name,
+                  distance: Math.round(farAway / 1000),
+                  epsg: overlay.epsg || 4326
+                }) });
+              }else{
+                //zoom to all features
+                this.map.fitBounds(tempLayer.getBounds());
+              }
             }else{
               this.setState({ error: err.message || JSON.stringify(err) });
             }
@@ -1199,7 +1227,8 @@ _('Example:'),
             });
           };
 
-          if (opts.persistProjectOverlay){
+          // Only the server can read drawings
+          if (opts.persistProjectOverlay || /\.dxf$/i.test(file.name)){
             this.uploadDesignOverlay(file, (err, overlay) => {
               if (err){
                 this.setState({ error: err.message || JSON.stringify(err), showLoading: false });

@@ -195,6 +195,7 @@ Design overlays let reviewers compare actual drone outputs against plan data.
 
 Supported overlay types:
 
+- DXF drawings (text DXF, not DWG or binary DXF)
 - GeoJSON
 - JSON containing supported map geometry
 - Zipped Shapefile packages
@@ -209,6 +210,28 @@ Workflow:
 6. Compare the overlay against the latest orthophoto.
 
 Keep design overlay coordinate systems aligned with the project outputs. If an overlay appears far away from the site, confirm the source CRS and export format.
+
+A DXF file does not say where it is. WebODM assumes the coordinate system of the latest survey of the project. To use another one, open `Overlays` on the dashboard and change the EPSG code of the drawing.
+
+### Compare With A Design
+
+A design with heights can be compared with the terrain. Heights come from 3D faces or polyface meshes (the best choice: export the design surface as 3D faces), contour lines, 3D polylines and points. In a GeoJSON or Shapefile they can also be in an attribute such as `elevation`, `elev` or `level`. Without faces, the surface is interpolated between the lines and points, also across hollows in the outline of the design: draw the area only where the design is valid.
+
+1. On the map, measure an area and choose `Compare with design`.
+2. Choose the design and, when it has several surfaces, its layer.
+3. Read the volumes to cut (the survey is above the design) and to fill (below), and the colors on the map: red is cut, blue is fill.
+4. `CSV` saves the numbers with the settings that were used.
+
+Settings:
+
+- `Survey`: the surface model (DSM) includes vegetation, machines and buildings. The ground model (DTM) leaves most of them out, when the survey has one.
+- `Survey heights`: choose GPS when the survey has heights above the ellipsoid, as from an RTK drone without ground control points. The survey is then converted to sea level with the EGM96 geoid, which is accurate to about one meter. WebODM proposes it when the difference looks like this.
+- `Raise design`: a correction in meters for a local datum. For earthwork volumes check it with a point of known height: 10 cm of error is 1,000 m³ per hectare.
+- `Ignore up to`: smaller differences are survey noise and are not counted.
+
+### Elevation Profiles
+
+Measure a line and choose `Elevation profile`. The chart shows the surface, the ground and, if chosen, the design along the line. Move over the chart to see the heights and the place on the map. `CSV` saves all points.
 
 ## 11. Issues And Annotations
 
@@ -742,7 +765,7 @@ Tokenized external page for client review.
 
 ### Design Overlay
 
-Project reference layer such as GeoJSON or zipped Shapefile plan data.
+Project reference layer such as DXF, GeoJSON or zipped Shapefile plan data.
 
 ### Feature Validation Ledger
 

@@ -104,6 +104,7 @@ REQUIRED_FILES = (
     ("api", "Commercial readiness API", "app/api/commercial_readiness.py", "Restore project commercial readiness API routes."),
     ("api", "Delivery export API", "app/api/delivery_exports.py", "Restore client delivery bundle export API routes."),
     ("api", "Design overlay API", "app/api/design_overlays.py", "Restore design overlay API routes."),
+    ("api", "Design comparison API", "coreplugins/measure/design.py", "Restore design comparison and elevation profile routes."),
     ("api", "Feature validation API", "app/api/feature_validation.py", "Restore feature validation API routes."),
     ("api", "Field photo API", "app/api/field_photos.py", "Restore field photo API routes."),
     ("api", "Monitoring API", "app/api/monitoring.py", "Restore monitoring timeline and compare API routes."),

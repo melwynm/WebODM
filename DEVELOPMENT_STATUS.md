@@ -19,6 +19,15 @@ This file tracks the current state of this fork so future work can start from th
 
 ## Recently Completed
 
+### Design Comparison for Construction (2027-01-02)
+
+- Design overlays accept DXF drawings: the server reads them with GDAL and makes a GeoJSON for the map, with layers, colors, texts and heights. New fields `epsg`, `map_file` and `details` on `ProjectDesignOverlay` (migration 0065), new route `design-overlays/<id>/map/`
+- Measuring tool: `Compare with design` gives cut, fill and net volumes of an area against a design surface, with a cut/fill map and CSV; `Elevation profile` draws DSM, DTM and design along a line
+- Ellipsoidal survey heights can be converted to sea level with the bundled EGM96 geoid (`app/services/geoid.py`); the panel warns when heights seem to use different references
+- Code: `app/services/design_drawings.py`, `app/services/design_surfaces.py`, `coreplugins/measure/design.py`, `coreplugins/measure/public/TerrainPanel.jsx`
+- Not supported: DWG, binary DXF, MESH and 3DSOLID entities, LandXML
+- Tests: `app/tests/test_design_comparison.py`, `app/static/app/js/tests/measureTerrain.test.js`
+
 ### Trustworthy Volumes and Saved Measurements (2027-01-02)
 
 - The measuring tool no longer nets heaps against hollows: a polygon shows the volume above the base (cut), below the base (fill) and the net, instead of one number where 10 m³ above and 4 m³ below read as 6 m³ (`coreplugins/measure/volume.py`)

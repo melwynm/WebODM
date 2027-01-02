@@ -189,4 +189,24 @@
   &, &:hover, &:focus{
     color: var(--dash-shell-accent-contrast, #ffffff) !important;
   }
+
+  .design-overlay__epsg{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+
+    label{
+      margin: 0;
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .form-control{
+      width: 96px;
+      height: 30px;
+      padding: 4px 8px;
+    }
+  }
 }
