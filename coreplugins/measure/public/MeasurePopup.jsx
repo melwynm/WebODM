@@ -8,6 +8,7 @@ import { systems, unitSystem, getUnitSystem } from 'webodm/classes/Units';
 import $ from 'jquery';
 import L from 'leaflet';
 import { PointEditor, measure } from './editing';
+import { parseVolume, parseDensity, tonnage, formatTonnes, measurementPayload } from './volumes';
 
 const dms = (coordinate, positive, negative) => {
   const pad = n => n < 10 ? "0" + n : "" + n;
@@ -22,12 +23,16 @@ export default class MeasurePopup extends React.Component {
   static defaultProps = {
     map: {}, 
     model: {},
-    resultFeature: {}
+    resultFeature: {},
+    projectId: null,
+    saved: null
   };
   static propTypes = {
     map: PropTypes.object.isRequired,
     model: PropTypes.object.isRequired,
-    resultFeature: PropTypes.object.isRequired
+    resultFeature: PropTypes.object.isRequired,
+    projectId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]), // when no task is under the measurement
+    saved: PropTypes.object // SavedMeasurements
   }
 
   constructor(props){
@@ -41,10 +46,15 @@ export default class MeasurePopup extends React.Component {
         featureType,
         model: props.model,
         editing: false,
-        volume: null, // to be calculated,
+        volume: null, // to be calculated: {cut, fill, net, split}, false when there is no surface
         baseMethod: localStorage.getItem("measure_base_method") || "triangulate",
+        density: localStorage.getItem("measure_density") || "",
         task: null,
-        error: ""
+        error: "",
+        saving: false,
+        savedMeasurement: null, // as stored in the project
+        savedStale: false, // changed since it was saved
+        saveError: ""
     };
 
     this.exportMeasurement = this.exportMeasurement.bind(this);
@@ -67,7 +77,8 @@ export default class MeasurePopup extends React.Component {
         lastCoord: { dd: { x: last.lng, y: last.lat } }
       }),
       volume: null,
-      error: ""
+      error: "",
+      savedStale: true
     });
   }
 
@@ -83,11 +94,11 @@ export default class MeasurePopup extends React.Component {
     this.setState({editing: false});
 
     resultFeature.openPopup(resultFeature.getBounds ? resultFeature.getBounds().getCenter() : resultFeature.getLatLng());
-    if (this.state.featureType == "Polygon") this.calculateVolume();
+    this.calculateVolume();
   }
 
   componentDidMount(){
-    if (this.state.featureType == "Polygon") this.calculateVolume();
+    this.calculateVolume();
     this.props.resultFeature._measurePopup = this;
     this.fitPopup();
   }
@@ -126,8 +137,21 @@ export default class MeasurePopup extends React.Component {
       Area: us.area(this.state.model.area).value
     };
     
-    if (this.state.volume !== null && this.state.volume !== false){
-        result.Volume = us.volume(this.state.volume).value;
+    const { volume } = this.state;
+    if (volume){
+        // Volume was the only value before cut and fill were separated: kept for files read by other tools
+        result.Volume = us.volume(Math.abs(volume.net)).value;
+        if (volume.split){
+            result.VolumeCut = us.volume(volume.cut).value;
+            result.VolumeFill = us.volume(volume.fill).value;
+            result.VolumeNet = us.volume(volume.net).value;
+
+            const density = parseDensity(this.state.density);
+            if (density !== null){
+                result.Density = density; // t/m³
+                result.Tonnage = tonnage(volume, density); // t
+            }
+        }
         result.BaseSurface = this.state.baseMethod;
     }
 
@@ -159,8 +183,67 @@ export default class MeasurePopup extends React.Component {
     }, 0);
   }
 
+  handleDensityChange = e => {
+    this.setState({density: e.target.value, savedStale: true});
+    localStorage.setItem("measure_density", e.target.value);
+  }
+
+  projectId(){
+    const { task } = this.state;
+    return (task && task.project) || this.props.projectId;
+  }
+
+  handleSave = e => {
+    e.preventDefault();
+    if (this.state.saving) return;
+
+    const projectId = this.projectId();
+    const { savedMeasurement, featureType, model, volume, baseMethod, task } = this.state;
+    if (!projectId) return;
+
+    const name = window.prompt(_("Name of this measurement:"), savedMeasurement ? savedMeasurement.name : "");
+    if (name === null) return;
+    if (name.trim() === ""){
+      this.setState({saveError: _("A measurement needs a name to be saved.")});
+      return;
+    }
+
+    const payload = measurementPayload({
+      name: name.trim(),
+      taskId: task ? task.id : null,
+      geometry: this.props.resultFeature.toGeoJSON(14).geometry,
+      featureType,
+      length: model.length,
+      area: model.area,
+      volume,
+      baseMethod,
+      density: parseDensity(this.state.density)
+    });
+
+    this.setState({saving: true, saveError: ""});
+    $.ajax({
+        type: savedMeasurement ? 'PATCH' : 'POST',
+        url: `/api/projects/${projectId}/measurements/` + (savedMeasurement ? `${savedMeasurement.id}/` : ''),
+        data: JSON.stringify(payload),
+        contentType: "application/json"
+    }).done(measurement => {
+        this.setState({saving: false, savedMeasurement: measurement, savedStale: false});
+        if (this.props.saved){
+          this.props.saved.add(measurement);
+          this.props.map.fire("savedmeasurementschanged");
+        }
+    }).fail(xhr => {
+        let saveError = _("Cannot save this measurement.");
+        if (xhr && (xhr.status === 401 || xhr.status === 403 || xhr.status === 404)){
+          saveError = _("Cannot save: you need permission to change this project.");
+        }
+        this.setState({saving: false, saveError});
+    });
+  }
+
   calculateVolume(){
     const { lastCoord } = this.state.model;
+    const polygon = this.state.featureType == "Polygon";
     let layers = this.getLayersAtCoords(L.latLng(
             lastCoord.dd.y,
             lastCoord.dd.x
@@ -172,7 +255,7 @@ export default class MeasurePopup extends React.Component {
         const meta = layer[Symbol.for("meta")];
         if (meta){
             this.setState({task: meta.task});
-            setTimeout(() => {
+            if (polygon) setTimeout(() => {
               this.recalculateVolume();
             }, 0);
         }else{
@@ -188,7 +271,7 @@ export default class MeasurePopup extends React.Component {
     const { task, baseMethod } = this.state;
     if (!task) return;
 
-    this.setState({volume: null, error: ""});
+    this.setState({volume: null, error: "", savedStale: true});
 
     $.ajax({
         type: 'POST',
@@ -205,7 +288,11 @@ export default class MeasurePopup extends React.Component {
               else{
                   Workers.getOutput(result.celery_task_id, (error, volume) => {
                       if (error) this.setState({error});
-                      else this.setState({volume: parseFloat(volume)});
+                      else{
+                        const parsed = parseVolume(volume);
+                        if (parsed) this.setState({volume: parsed});
+                        else this.setState({error: interpolate(_("Invalid response: %(error)s"), { error: JSON.stringify(volume)})});
+                      }
                   }, `/api/plugins/measure/task/${task.id}/volume/get/`);
               }
             });
@@ -239,7 +326,10 @@ export default class MeasurePopup extends React.Component {
   }
 
   render(){
-    const { volume, error, featureType, model } = this.state;
+    const { volume, error, featureType, model, saving, savedMeasurement, savedStale, saveError } = this.state;
+    const density = parseDensity(this.state.density);
+    const weight = tonnage(volume, density);
+    const canSave = !!this.projectId() && !(featureType == "Polygon" && volume === null && !error);
     const us = unitSystem();
     this.lastUnitSystem = getUnitSystem();
 
@@ -257,21 +347,35 @@ export default class MeasurePopup extends React.Component {
         {featureType == "Polygon" && <p className="value">{_("Perimeter:")} <strong>{us.length(model.length).toString()}</strong></p>}
         {featureType == "Polygon" && <p className="value">{_("Area:")} <strong>{us.area(model.area).toString()}</strong></p>}
         {featureType == "Polygon" && volume === null && !error && <p>{_("Volume:")} <i>{_("computing…")}</i> <i className="fa fa-cog fa-spin fa-fw" /></p>}
-        {typeof volume === "number" ? 
+        {volume ? 
             [
-              <p className="value">{_("Volume:")} <strong>{us.volume(volume).toString()}</strong></p>,
-              <p className="base-control">{_("Base surface:")} 
+              volume.split ? <p key="cut" className="value">{_("Above base (cut):")} <strong>{us.volume(volume.cut).toString()}</strong></p> : "",
+              volume.split ? <p key="fill" className="value">{_("Below base (fill):")} <strong>{us.volume(volume.fill).toString()}</strong></p> : "",
+              <p key="net" className="value">{volume.split ? _("Net volume:") : _("Volume:")} <strong>{us.volume(volume.split ? volume.net : Math.abs(volume.net)).toString()}</strong></p>,
+              <p key="base" className="base-control">{_("Base surface:")} 
                 <select className="form-control" value={this.state.baseMethod} onChange={this.handleBaseMethodChange}>
                   {baseMethods.map(bm => 
                       <option key={bm.method} 
                               value={bm.method}>{bm.label}</option>)}
                 </select>
-              </p>
+              </p>,
+              volume.split ? <p key="density" className="base-control">{_("Density:")}
+                <input type="number" min="0" step="0.05" className="form-control density" placeholder="t/m³"
+                       title={_("Weight of one cubic meter of the material, in tonnes")}
+                       value={this.state.density} onChange={this.handleDensityChange} />
+                <span>t/m³</span>
+              </p> : "",
+              weight !== null ? <p key="weight" className="value">{_("Weight:")} <strong>{formatTonnes(weight)}</strong></p> : ""
             ]
         : ""}
         {error && <p>{_("Volume:")} <span className={"error theme-background-failed " + (error.length > 200 ? 'long' : '')}>{error}</span></p>}
         <a href="#" onClick={this.handleEditPoints} className="export-measurements edit-points"><i className="fa fa-draw-polygon"></i> {featureType == "Point" ? _("Move point") : _("Edit points")}</a>
         <a href="#" onClick={this.exportMeasurement} className="export-measurements"><i className="fa fa-download"></i> {_("Export to GeoJSON")}</a>
+        {canSave && <a href="#" onClick={this.handleSave} className="export-measurements save-measurement">
+            <i className={saving ? "fa fa-cog fa-spin" : "fa fa-save"}></i> {savedMeasurement ? (savedStale ? _("Save changes") : _("Rename")) : _("Save to project")}
+          </a>}
+        {savedMeasurement && !savedStale && <p className="saved-note"><i className="fa fa-check"></i> {interpolate(_("Saved as %(name)s"), { name: savedMeasurement.name })}</p>}
+        {saveError && <p><span className="error theme-background-failed">{saveError}</span></p>}
     </div>);
   }
 }

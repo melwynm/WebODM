@@ -1,7 +1,8 @@
 # Priority Pipeline
 
-Last updated: 2026-10-27
+Last updated: 2027-01-02
 
+Maintenance note 2027-01-02: P9 volumes are now defensible: the measuring tool reports cut, fill and net separately with optional density and tonnage, terrain comparison leaves out height differences under a noise limit, and measurements can be saved with a project (`ProjectMeasurement`, `/api/projects/<id>/measurements/`).
 Maintenance note 2026-07-11: P1 mobile/field photo capture passed focused API and platform-audit regressions; feature validation reconciliation now supports key-scoped updates and explicit tested-timestamp refreshes.
 Maintenance note 2026-07-11: P2 AI-assisted issue detection now has a project Issues UI with source/task selection, bounded candidate previews, signed confirmation, idempotent creation, and controlled provider-failure handling.
 Maintenance note 2026-10-27: P16 Gaussian splat training and viewer and P17 in-app help center are registered in the roadmap, ledger, and platform audit. A 40-image end-to-end run trained a splat with GPU OpenSplat in the worker and rendered it in the bundled viewer; retraining now survives NodeODM task cleanup and worker restarts.

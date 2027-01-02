@@ -19,6 +19,14 @@ This file tracks the current state of this fork so future work can start from th
 
 ## Recently Completed
 
+### Trustworthy Volumes and Saved Measurements (2027-01-02)
+
+- The measuring tool no longer nets heaps against hollows: a polygon shows the volume above the base (cut), below the base (fill) and the net, instead of one number where 10 m³ above and 4 m³ below read as 6 m³ (`coreplugins/measure/volume.py`)
+- A density in t/m³ gives the weight of the material above the base; it is remembered in the browser and included in the GeoJSON export
+- Terrain comparison (DSM/DTM delta) leaves height differences at or under a noise limit out of the fill, cut and net volumes. The limit is 0.05 in elevation units by default, set with `WO_MONITORING_NOISE_THRESHOLD`. The unfiltered totals stay in the stats as `raw_*`, with `changed_area` and `compared_area`. The monitoring cache version is 4, so existing comparisons are generated again when opened
+- Measurements can be saved with a project and are drawn on the map again at the next visit: model `ProjectMeasurement` (migration 0064), API `/api/projects/<id>/measurements/`, always stored in meters, square meters, cubic meters and tonnes
+- Tests: `app/tests/test_api_project_measurements.py`, `app/static/app/js/tests/measureVolumes.test.js`
+
 ### Map Measuring Tools and Monitor Panel (2026-12-31)
 
 - The measure plugin loads again: its stylesheet address had `?v=` after `.css`, so SystemJS ran it as a script and the ruler button was never added (`test_plugin_scripts.py`)
