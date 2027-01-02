@@ -201,9 +201,9 @@ Supported overlay types:
 
 Workflow:
 
-1. Open the project.
-2. Add a design overlay.
-3. Upload the supported overlay file.
+1. On the dashboard, click `Overlays` on the project.
+2. Choose a name and the plan file.
+3. Click the upload button. Overlays can be downloaded or deleted from the same list.
 4. Open the map.
 5. Toggle the overlay in the layer control.
 6. Compare the overlay against the latest orthophoto.
@@ -230,6 +230,8 @@ Typical workflow:
 5. Link to a task when relevant.
 6. Add geometry when the issue is location-specific.
 7. Keep the status updated.
+
+To correct or remove an issue, use the edit and delete buttons next to it in the project's `Issues` panel.
 
 Recommended status discipline:
 
@@ -375,10 +377,14 @@ Workflow:
 1. Open the task.
 2. Open the 3D view.
 3. Inspect model completeness and texture quality.
-4. Use textured model QA to confirm whether key assets are present.
+4. On the dashboard, open the task and click `Check files` next to `3D Model` to see which model files are present and what is missing.
 5. If sharing with a client, use a client share link rather than exposing internal project access.
 
 If the model is missing, confirm that processing options generated the required model assets.
+
+### Geometry Correction
+
+`Geometry Correction` on a completed task straightens walls, floors, and edges in the point cloud, mesh, and orthophoto. The original files are not changed. When it finishes, the window lists the corrected copies for download. The button appears when the geometry correction plugin is enabled.
 
 ### Gaussian Splats
 
@@ -403,7 +409,7 @@ Workflow:
 4. Use print/save PDF from the browser when a PDF handoff is needed.
 5. Include caveats where AI, object detection, or monitoring deltas need human interpretation.
 
-Commercial report templates are available through the project progress report API:
+To use a commercial report template, click `Delivery` on the project, choose the report type, and click `Open report`. The same templates are available through the API:
 
 - `/api/projects/<project-id>/reports/progress?template=architecture_cad`
 - `/api/projects/<project-id>/reports/progress?template=agriculture_field`
@@ -411,7 +417,7 @@ Commercial report templates are available through the project progress report AP
 
 If no template is supplied, the report uses the project's commercial readiness package when one has been selected. Each commercial template adds client review focus, evidence counters, and package-specific caveats.
 
-Client delivery bundles are available as ZIP exports:
+To hand over everything at once, click `Delivery` on the project and then `Download delivery ZIP`. The API address is:
 
 ```text
 /api/projects/<project-id>/delivery/export?template=<template-key>
@@ -434,13 +440,13 @@ Share roles:
 
 Recommended workflow:
 
-1. Open the project.
-2. Create a client share.
+1. On the dashboard, click `Delivery` on the project.
+2. Under `Client links`, create a link.
 3. Choose a clear name, for example `Client Review - May 2026`.
 4. Choose viewer or reviewer role.
 5. Set an expiry date for commercial links.
 6. Send the portal link through a trusted channel.
-7. Disable the share after sign-off.
+7. Click `Turn off` or delete the link after sign-off.
 
 Security notes:
 
@@ -489,22 +495,24 @@ Administrators can use `/operations/` for operational checks and intake workflow
 
 The Operations page includes:
 
+- Security review and production check, run with a button.
 - Platform audit summary.
 - Protected file/route/service/model checks.
 - OneDrive folder intake form.
 - Dry-run support for intake.
+- Demo project creation.
 
 If platform audit reports missing or error items, stop upgrades or client operations until the cause is understood.
 
 ## 23. Demo Projects
 
-Administrators can create synthetic commercial demo projects for sales, onboarding, and internal training:
+Administrators can create synthetic commercial demo projects for sales, onboarding, and internal training. Click `Create Demo Projects` on the Operations page, or run:
 
 ```bash
 python manage.py createdemoprojects --owner <username>
 ```
 
-The command creates or updates three projects:
+This creates or updates three projects:
 
 - `Demo - Architecture CAD Orthomosaic`
 - `Demo - Agriculture Field Analysis`
@@ -543,7 +551,7 @@ Only use `--tested` after a real validation pass.
 
 ## 25. Production Readiness
 
-Before paid pilots or production launch, administrators should run:
+Before paid pilots or production launch, administrators should run the checks on the Operations page, or these commands:
 
 ```bash
 python manage.py productionreadiness
@@ -691,7 +699,7 @@ Before using the tool with a paying client:
 
 - Confirm the selected offer matches `COMMERCIAL_PACKAGES.md`.
 - Confirm the caveats in `COMMERCIAL_DISCLAIMERS.md` are acceptable for the client and contract.
-- Open the project commercial readiness endpoint at `/api/projects/<project-id>/commercial/readiness`.
+- Click `Delivery` on the project to open its commercial readiness checklist (API: `/api/projects/<project-id>/commercial/readiness`).
 - Select the correct commercial package: `basic_orthomosaic`, `architecture_cad`, `agriculture_field`, or `solar_inspection`.
 - Confirm the checklist has no `blocked` or `manual` items before client delivery.
 - Run `productionreadiness`.

@@ -1,0 +1,192 @@
+.delivery-panel{
+  clear: both;
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px solid var(--odm-border, #e1e4e8);
+  border-radius: 8px;
+  background: var(--odm-bg-panel, #f6f8fa);
+  color: var(--odm-text-primary, #333);
+  text-align: left;
+
+  h4, h5, strong, label{
+    color: var(--odm-text-primary, #333);
+  }
+
+  h4{
+    margin: 0;
+    font-size: 14px;
+  }
+
+  h5{
+    margin: 16px 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .alert{
+    margin: 10px 0;
+  }
+
+  .form-control{
+    width: 100%;
+    background: var(--odm-bg-card, #fff);
+    border-color: var(--odm-border, #ccc);
+    color: var(--odm-text-primary, #333);
+  }
+
+  textarea.form-control{
+    min-height: 64px;
+    resize: vertical;
+  }
+
+  .delivery-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .delivery-badge{
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+
+    &.is-ready{
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    &.is-open{
+      background: #fef3c7;
+      color: #92400e;
+    }
+  }
+
+  .delivery-columns{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0 24px;
+  }
+
+  .delivery-field{
+    margin-top: 10px;
+
+    .btn{
+      margin-top: 8px;
+    }
+  }
+
+  .delivery-package, .delivery-template{
+    max-width: 320px;
+  }
+
+  .delivery-list{
+    display: grid;
+    gap: 8px;
+    margin: 10px 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .delivery-item{
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+
+    > i{
+      margin-top: 3px;
+      color: var(--odm-text-secondary, #6a737d);
+    }
+
+    > input[type="checkbox"]{
+      flex: 0 0 auto;
+      width: 16px;
+      height: 16px;
+      margin: 3px 2px 0;
+    }
+
+    label{
+      margin: 0;
+    }
+
+    &--ok > i{
+      color: #16a34a;
+    }
+
+    &--warning > i, &--manual > i{
+      color: #d97706;
+    }
+
+    &--blocked > i{
+      color: #dc2626;
+    }
+  }
+
+  .delivery-item__detail{
+    color: var(--odm-text-secondary, #6a737d);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .delivery-documents, .client-share-form, .client-share__controls{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: 8px;
+
+    .delivery-field{
+      margin-top: 0;
+    }
+
+    label{
+      margin: 0;
+      font-size: 12px;
+    }
+  }
+
+  .client-share-form{
+    margin-top: 10px;
+  }
+
+  .client-share, .design-overlay{
+    padding: 10px;
+    border: 1px solid var(--odm-border, #e1e4e8);
+    border-radius: 8px;
+    background: var(--odm-bg-card, #fff);
+  }
+
+  .client-share__title{
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .client-share__controls{
+    margin: 10px 0 0;
+  }
+
+  .client-share__actions{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .design-overlay{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Links are painted in the accent color, which is also the button color
+#dashboard-app .delivery-panel a.btn-primary{
+  &, &:hover, &:focus{
+    color: var(--dash-shell-accent-contrast, #ffffff) !important;
+  }
+}
