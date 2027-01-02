@@ -143,5 +143,5 @@
 /* The theme gives links another color under the mouse, which is hard to read on a button */
 .mission-planner-dji a.btn-primary:hover,
 .mission-planner-dji a.btn-primary:focus {
-    color: #fff;
+    color: var(--dash-shell-bg, #fff);
 }
