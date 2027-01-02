@@ -13,4 +13,6 @@ class Plugin(PluginBase):
         return [
             MountPoint('project/(?P<project_pk>[^/.]+)/missions$', api.ProjectMissionListView.as_view()),
             MountPoint('project/(?P<project_pk>[^/.]+)/missions/(?P<mission_id>[^/.]+)$', api.ProjectMissionDetailView.as_view()),
+            MountPoint('project/(?P<project_pk>[^/.]+)/missions/(?P<mission_id>[^/.]+)/dji$', api.ProjectMissionDJIView.as_view()),
+            MountPoint('project/(?P<project_pk>[^/.]+)/missions/(?P<mission_id>[^/.]+)/dji/download$', api.ProjectMissionDJIDownloadView.as_view()),
         ]

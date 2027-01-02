@@ -151,6 +151,17 @@ For reliable commercial outputs:
 
 For repeated progress monitoring, fly from similar altitude, angle, overlap, and boundary coverage each time. The monitoring tools can align small differences, but they are not a replacement for disciplined capture.
 
+### Make A DJI Flight From A Mission Plan
+
+1. Get the area as GeoJSON or KML. To draw it on an existing map, measure the area and choose **Export to GeoJSON**.
+2. On the dashboard, open **Mission Planner** in the project and save a plan with that file.
+3. Choose **DJI flight** beside the plan, pick the drone, and set the height and overlaps.
+4. Check the lines, the number of photos and the notes, then download the flight and follow the steps shown for your controller.
+
+An area becomes parallel survey lines. A line is followed once. Flights for DJI Pilot 2 (Mavic 3 Enterprise, Matrice 30 and Matrice 4) take photos at a fixed distance. DJI Fly does not support that, so for its drones each photo is a point where the drone stops, and large areas are split into several flights.
+
+The height is measured from the take-off point and does not follow the ground. Always check the flight on the controller before take-off, and try a new drone model on a small, open site first.
+
 ## 8. Review A Task On The Map
 
 1. Open a completed task.
