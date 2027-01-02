@@ -41,7 +41,8 @@ class ProjectDeliveryPanel extends React.Component {
       error: '',
       readiness: null,
       notes: '',
-      template: ''
+      template: '',
+      client: this.savedClient()
     };
   }
 
@@ -54,6 +55,27 @@ class ProjectDeliveryPanel extends React.Component {
     [this.loadRequest, this.saveRequest].forEach(request => {
       if (request && request.abort) request.abort();
     });
+  }
+
+  clientKey = () => `report_client_${this.props.projectId}`;
+
+  // Remembered in this browser, so that the next report has the same name
+  savedClient = () => {
+    try{
+      return localStorage.getItem(this.clientKey()) || '';
+    }catch(e){
+      return '';
+    }
+  }
+
+  handleClientChange = e => {
+    const client = e.target.value;
+    this.setState({client});
+    try{
+      localStorage.setItem(this.clientKey(), client);
+    }catch(e){
+      // Not remembered, the report still gets the name
+    }
   }
 
   url = () => `/api/projects/${this.props.projectId}/commercial/readiness`;
@@ -108,6 +130,7 @@ class ProjectDeliveryPanel extends React.Component {
   documentUrl = (path, params = {}) => {
     const query = {...params};
     if (this.state.template) query.template = this.state.template;
+    if (this.state.client.trim()) query.client = this.state.client.trim();
     const search = Object.keys(query).map(key => `${key}=${encodeURIComponent(query[key])}`).join('&');
     return `/api/projects/${this.props.projectId}/${path}${search ? `?${search}` : ''}`;
   }
@@ -179,7 +202,7 @@ class ProjectDeliveryPanel extends React.Component {
 
   render(){
     const { projectId, canEdit } = this.props;
-    const { readiness, loading, saving, error, template } = this.state;
+    const { readiness, loading, saving, error, template, client } = this.state;
 
     return (
       <section className="delivery-panel" aria-labelledby={`delivery-title-${projectId}`} aria-busy={loading || saving}>
@@ -211,14 +234,20 @@ class ProjectDeliveryPanel extends React.Component {
               <option value="solar_inspection">{_('Solar inspection')}</option>
             </select>
           </div>
-          <a className="btn btn-default btn-sm delivery-report" target="_blank" rel="noopener noreferrer" href={this.documentUrl('reports/progress', {format: 'html'})}>
-            <i className="fa fa-file-alt"></i> {_('Open report')}
+          <div className="delivery-field">
+            <label htmlFor={`delivery-client-${projectId}`}>{_('Prepared for')}</label>
+            <input type="text" id={`delivery-client-${projectId}`} className="form-control delivery-client" value={client} maxLength="120"
+                   placeholder={_('Client name')} onChange={this.handleClientChange} />
+          </div>
+          <a className="btn btn-primary btn-sm delivery-report" target="_blank" rel="noopener noreferrer" href={this.documentUrl('reports/progress', {format: 'pdf'})}>
+            <i className="fa fa-file-pdf"></i> {_('Open PDF report')}
           </a>
-          <a className="btn btn-primary btn-sm delivery-download" href={this.documentUrl('delivery/export')}>
+          <a className="btn btn-default btn-sm delivery-download" href={this.documentUrl('delivery/export')}>
             <i className="fa fa-file-archive"></i> {_('Download delivery ZIP')}
           </a>
         </div>
-        <div className="delivery-item__detail">{_('The ZIP holds the report data, checklist, issues, maps, elevation files, overlays and field photos. It can be very large.')}</div>
+        <div className="delivery-item__detail">{_('The PDF has your logo, maps, saved measurements, the latest published comparison, open issues and field photos. Administrators can change the logo and organization name under Administration, Brand, and the color under Theme.')}</div>
+        <div className="delivery-item__detail">{_('The ZIP holds the PDF report, its data, checklist, issues, maps, elevation files, overlays and field photos. It can be very large.')}</div>
 
         {canEdit ? <ClientSharesPanel projectId={projectId} onChanged={this.refresh} /> : ''}
       </section>

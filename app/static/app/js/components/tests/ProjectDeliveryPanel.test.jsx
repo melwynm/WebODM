@@ -90,8 +90,19 @@ describe('project delivery', () => {
       const wrapper = shallow(<ProjectDeliveryPanel projectId={7} />);
       expect(wrapper.find('a.delivery-download').prop('href')).toBe('/api/projects/7/delivery/export');
       wrapper.find('select.delivery-template').simulate('change', event('architecture_cad'));
-      expect(wrapper.find('a.delivery-report').prop('href')).toBe('/api/projects/7/reports/progress?format=html&template=architecture_cad');
+      expect(wrapper.find('a.delivery-report').prop('href')).toBe('/api/projects/7/reports/progress?format=pdf&template=architecture_cad');
       expect(wrapper.find('a.delivery-download').prop('href')).toBe('/api/projects/7/delivery/export?template=architecture_cad');
+    });
+
+    it('remembers the client name of each project', () => {
+      localStorage.clear();
+      const wrapper = shallow(<ProjectDeliveryPanel projectId={7} />);
+      wrapper.find('input.delivery-client').simulate('change', event('Roads & Co '));
+      expect(wrapper.find('a.delivery-report').prop('href')).toBe('/api/projects/7/reports/progress?format=pdf&client=Roads%20%26%20Co');
+
+      expect(shallow(<ProjectDeliveryPanel projectId={7} />).find('input.delivery-client').prop('value')).toBe('Roads & Co ');
+      expect(shallow(<ProjectDeliveryPanel projectId={8} />).find('input.delivery-client').prop('value')).toBe('');
+      localStorage.clear();
     });
 
     it('is read-only for people who cannot change the project', () => {

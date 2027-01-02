@@ -120,6 +120,8 @@ REQUIRED_FILES = (
     ("services", "Feature validation service", "app/services/feature_validation.py", "Restore feature validation logging service."),
     ("services", "Production readiness service", "app/services/production_readiness.py", "Restore commercial deployment readiness checks."),
     ("services", "Security review service", "app/services/security_review.py", "Restore commercial security review checks."),
+    ("services", "PDF report service", "app/services/report_pdf.py", "Restore the branded PDF report."),
+    ("services", "Report maps service", "app/services/report_maps.py", "Restore the maps of the PDF report."),
     ("services", "Project reports service", "app/services/project_reports.py", "Restore report-building service logic."),
     ("services", "Textured model export service", "app/services/textured_model_exports.py", "Restore textured model export helpers."),
     ("services", "Textured model QA service", "app/services/textured_model_qa.py", "Restore textured model QA service logic."),

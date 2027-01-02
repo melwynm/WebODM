@@ -14,6 +14,7 @@ class ProjectDeliveryExport(APIView):
         filename, bundle, _manifest = build_project_delivery_bundle(
             project,
             template=request.query_params.get("template"),
+            client_name=request.query_params.get("client", ""),
         )
         response = StreamingHttpResponse(bundle, content_type="application/zip")
         response["Content-Length"] = len(bundle)

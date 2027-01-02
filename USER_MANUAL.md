@@ -405,15 +405,21 @@ Workflow:
 
 1. Open the project dashboard.
 2. Click the project `Report` link.
-3. Review task counts, latest deliverables, issues, and project metadata.
-4. Use print/save PDF from the browser when a PDF handoff is needed.
+3. The PDF report opens in a new tab. Check the maps, volumes, issues and dates before sending it.
+4. Save it from the PDF viewer.
 5. Include caveats where AI, object detection, or monitoring deltas need human interpretation.
 
-To use a commercial report template, click `Delivery` on the project, choose the report type, and click `Open report`. The same templates are available through the API:
+To use a commercial report template, click `Delivery` on the project, choose the report type, write the client name, and click `Open PDF report`. The same templates are available through the API:
 
 - `/api/projects/<project-id>/reports/progress?template=architecture_cad`
 - `/api/projects/<project-id>/reports/progress?template=agriculture_field`
 - `/api/projects/<project-id>/reports/progress?template=solar_inspection`
+
+Add `format=pdf` for the PDF file (with `client=<name>` for the "Prepared for" line) or `format=html` for a web page.
+
+The PDF has a cover with your logo, a summary, the site map, saved measurements with their volumes and weight, the change since the earlier survey, an elevation map, a thermal map when there is one, open issues numbered on a map, up to 12 field photos, and the surveys with their measured accuracy. Parts without data are left out. The change section uses the latest published monitoring run, so comparisons that are not approved yet do not appear.
+
+Administrators change the logo, organization name and website under `Administration` > `Brand`, and the color (header background) under `Theme`.
 
 If no template is supplied, the report uses the project's commercial readiness package when one has been selected. Each commercial template adds client review focus, evidence counters, and package-specific caveats.
 
@@ -423,7 +429,7 @@ To hand over everything at once, click `Delivery` on the project and then `Downl
 /api/projects/<project-id>/delivery/export?template=<template-key>
 ```
 
-The bundle includes a manifest, progress report JSON, commercial readiness JSON, issue export, and available deliverable assets such as orthophoto, DSM, DTM, thermal orthophoto, design overlays, and field photos.
+The bundle includes a manifest, the PDF report, progress report JSON, commercial readiness JSON, issue export, and available deliverable assets such as orthophoto, DSM, DTM, thermal orthophoto, design overlays, and field photos.
 
 Delivery bundles also include `commercial_disclaimers.md` so client handoffs carry the standard caveats.
 

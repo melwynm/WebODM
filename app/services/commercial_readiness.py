@@ -385,7 +385,7 @@ def build_project_commercial_readiness(project, package=None):
             "updated_at": readiness.updated_at.isoformat() if readiness.updated_at else None,
         },
         "actions": {
-            "progress_report_url": "/api/projects/{}/reports/progress?format=html".format(project.id),
+            "progress_report_url": "/api/projects/{}/reports/progress?format=pdf".format(project.id),
             "client_shares_url": "/api/projects/{}/client-shares/".format(project.id),
             "feature_validation_url": "/feature-validations/",
         },

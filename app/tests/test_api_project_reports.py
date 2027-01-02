@@ -80,13 +80,13 @@ class TestProjectProgressReportsApi(BootTestCase):
         self.assertEqual(payload['report_template']['key'], 'solar_inspection')
         self.assertIn('Solar Inspection Report', payload['report_template']['label'])
 
-    def test_progress_report_html_is_printable_for_pdf_export(self):
+    def test_progress_report_html_links_to_the_pdf(self):
         response = self.client.get(f'/api/projects/{self.project.id}/reports/progress?format=html&template=agriculture_field')
         self.assertEqual(response.status_code, 200)
         self.assertIn('text/html', response['Content-Type'])
 
         html = response.content.decode('utf-8')
-        self.assertIn('Print / Save PDF', html)
+        self.assertIn('?format=pdf&amp;template=agriculture_field', html)
         self.assertIn('Field Analysis Report', html)
         self.assertIn('Client Review Focus', html)
         self.assertIn('April Capture', html)

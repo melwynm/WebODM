@@ -1,3 +1,6 @@
+from datetime import datetime
+
+import rasterio
 from django.utils import timezone
 from django.utils.html import conditional_escape
 
@@ -95,6 +98,113 @@ def _task_payload(task):
     }
 
 
+def _capture_date(statistics):
+    """Day the photos were taken (YYYY-MM-DD) according to the processing report"""
+    value = str(statistics.get("start_date") or "").split(" at ")[0].strip()
+    try:
+        return datetime.strptime(value, "%d/%m/%Y").date().isoformat()
+    except ValueError:
+        return None
+
+
+def _accuracy_payload(statistics):
+    """Measured position errors in meters, from checkpoints if there are any, otherwise from control points"""
+    for source, key in (("checkpoints", "checkpoints"), ("control_points", "gcp_errors")):
+        errors = statistics.get(key)
+        if not errors or errors.get("units") != "m":
+            continue
+        rmse = errors.get("rmse") or {}
+        payload = {
+            "source": source,
+            "horizontal": rmse.get("horizontal"),
+            "vertical": rmse.get("vertical"),
+            "average": errors.get("average_error"),
+        }
+        if any(payload[name] is not None for name in ("horizontal", "vertical", "average")):
+            return payload
+    return None
+
+
+def _survey_payload(task):
+    statistics = task.get_statistics() or {}
+    return {
+        "id": str(task.id),
+        "name": task.name or str(task.id),
+        "created_at": _iso(task.created_at),
+        "captured_on": _capture_date(statistics),
+        "images_count": task.images_count,
+        "area_m2": statistics.get("area"),
+        "gsd_cm": statistics.get("gsd"),
+        "accuracy": _accuracy_payload(statistics),
+        "has_statistics": bool(statistics),
+        "available_assets": task.available_assets or [],
+    }
+
+
+def _measurement_payload(measurement):
+    return {
+        "id": measurement.id,
+        "name": measurement.name,
+        "notes": measurement.notes,
+        "type": measurement.measurement_type,
+        "task_id": str(measurement.task_id) if measurement.task_id else None,
+        "task": measurement.task.name if measurement.task else None,
+        "geometry": measurement.geometry,
+        "length_m": measurement.length_m,
+        "area_m2": measurement.area_m2,
+        "cut_m3": measurement.cut_m3,
+        "fill_m3": measurement.fill_m3,
+        "net_m3": measurement.net_m3,
+        "base_method": measurement.base_method,
+        "density_t_m3": measurement.density_t_m3,
+        "tonnage_t": measurement.tonnage_t,
+        "created_at": _iso(measurement.created_at),
+    }
+
+
+def _field_photo_payload(photo):
+    return {
+        "id": photo.id,
+        "name": photo.name,
+        "description": photo.description,
+        "captured_at": _iso(photo.captured_at),
+        "location": photo.location,
+    }
+
+
+def _volume_changes(metadata):
+    """
+    Material added and removed between two surveys. The statistics are in the
+    units of the files, so they are volumes in cubic meters only for files in meters.
+    """
+    changes = []
+    for surface in ("dsm", "dtm"):
+        terrain = (metadata.get("terrain_deltas") or {}).get(surface)
+        if not terrain:
+            continue
+        with rasterio.open(terrain["absolute_path"]) as ds:
+            in_meters = ds.crs is not None and ds.crs.is_projected and abs(ds.crs.linear_units_factor[1] - 1) < 1e-9
+        if not in_meters:
+            continue
+        stats = terrain["stats"]
+        changes.append({
+            "surface": surface,
+            "added_m3": stats["positive_volume"],
+            "removed_m3": abs(stats["negative_volume"]),
+            "net_m3": stats["net_volume"],
+            "noise_threshold_m": stats.get("noise_threshold"),
+            "changed_area_m2": stats.get("changed_area"),
+            "compared_area_m2": stats.get("compared_area"),
+        })
+    return changes
+
+
+def latest_published_monitoring_run(project):
+    return project.monitoring_runs.filter(
+        status=models.ProjectMonitoringRun.STATUS_PUBLISHED,
+    ).select_related("current_task", "baseline_task").order_by("-published_at").first()
+
+
 def normalize_report_template(project, template=None):
     if template in REPORT_TEMPLATES:
         return template
@@ -149,6 +259,7 @@ def _monitoring_run_payload(run):
         "published_at": _iso(run.published_at),
         "terrain_products": readiness["terrain_products"],
         "alignment": comparison.get("alignment") if comparison else None,
+        "volume_changes": _volume_changes(metadata) if comparison else [],
         "issue_count": len(run_issues),
         "issues": [
             {
@@ -167,6 +278,11 @@ def build_project_progress_report(project, template=None, monitoring_run=None):
     issues = list(project.issues.select_related("task", "created_by", "assigned_to").order_by("-created_at", "-id"))
     template_key = normalize_report_template(project, template)
     report_template = REPORT_TEMPLATES[template_key]
+    completed_tasks = [task for task in tasks if task.status == status_codes.COMPLETED]
+    measurements = project.measurements.select_related("task").order_by("created_at", "id")
+    if monitoring_run is None:
+        # Comparisons that nobody approved yet stay out of the report
+        monitoring_run = latest_published_monitoring_run(project)
 
     task_counts = {
         "total": len(tasks),
@@ -214,10 +330,14 @@ def build_project_progress_report(project, template=None, monitoring_run=None):
                 "created_by": issue.created_by.username if issue.created_by else None,
                 "assigned_to": issue.assigned_to.username if issue.assigned_to else None,
                 "created_at": _iso(issue.created_at),
+                "geometry": issue.geometry,
             }
             for issue in issues
             if issue.status not in (models.ProjectIssue.STATUS_CLOSED, models.ProjectIssue.STATUS_RESOLVED)
-        ][:12],
+        ],
+        "surveys": [_survey_payload(task) for task in completed_tasks],
+        "measurements": [_measurement_payload(measurement) for measurement in measurements],
+        "field_photos": [_field_photo_payload(photo) for photo in project.field_photos.all()],
         "monitoring_run": _monitoring_run_payload(monitoring_run) if monitoring_run is not None else None,
     }
 
@@ -333,8 +453,8 @@ def render_progress_report_html(report):
     main {{ padding: 4px 36px 32px; }}
     .block {{ margin-top: 28px; break-inside: avoid; }}
     .actions {{ display: flex; justify-content: flex-end; gap: 8px; max-width: 1040px; margin: 0 auto 16px; }}
-    button {{ background: var(--pine); color: #fff; border: 1px solid var(--pine-deep); padding: 10px 16px; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer; }}
-    button:hover, button:focus {{ background: var(--pine-deep); }}
+    .button {{ text-decoration: none; background: var(--pine); color: #fff; border: 1px solid var(--pine-deep); padding: 10px 16px; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer; }}
+    .button:hover, .button:focus {{ background: var(--pine-deep); }}
     :focus-visible {{ outline: 2px solid var(--pine); outline-offset: 2px; }}
     .summary {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 24px; }}
     .metric {{ border: 1px solid var(--line); border-radius: 6px; padding: 16px; }}
@@ -367,7 +487,7 @@ def render_progress_report_html(report):
 </head>
 <body>
   <div class="actions">
-    <button onclick="window.print()">Print / Save PDF</button>
+    <a class="button" href="?format=pdf&amp;template={esc(report_template['key'])}">Download PDF</a>
   </div>
   <article class="report">
     <header>
@@ -424,7 +544,7 @@ def render_progress_report_html(report):
       <ul>{caveat_rows}</ul>
       </section>
     </main>
-    <footer>Share this page with logged-in stakeholders, or use Print / Save PDF for an offline report.</footer>
+    <footer>Share this page with logged-in stakeholders, or use Download PDF for the report with maps and volumes.</footer>
   </article>
 </body>
 </html>"""

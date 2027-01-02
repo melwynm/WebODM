@@ -398,6 +398,12 @@ class TestMonitoringRunApi(BootTransactionTestCase):
         self.assertEqual(report.status_code, 200)
         self.assertContains(report, "Monitoring Review")
         self.assertContains(report, self.current.name)
+
+        report_url = portal.json()["monitoring_runs"][0]["report_url"]
+        self.assertTrue(report_url.endswith("?format=pdf"))
+        pdf = self.public_client.get(report_url)
+        self.assertEqual(pdf["Content-Type"], "application/pdf")
+        self.assertTrue(pdf.content.startswith(b"%PDF"))
         self.assertContains(report, self.baseline.name)
 
     def test_permissions_and_pair_validation_are_enforced(self):

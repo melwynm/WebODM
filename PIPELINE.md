@@ -75,7 +75,7 @@ These workflow and platform capabilities are already available and should be pro
 | P9 | DSM/DTM Delta and Cut/Fill | Workflow | Working | Terrain change products beyond orthophoto-only comparison. |
 | P10 | Change Issues and Annotations | Workflow | Working | Promote detected changes into trackable issues and annotations with status. |
 | P11 | Advanced Alignment | Workflow | Working | Conservative rotation and scale correction when translation-only alignment confidence is weak. |
-| P12 | Stakeholder Reports | Workflow | Working | Export project progress as stakeholder-friendly web reports with print-to-PDF support. |
+| P12 | Stakeholder Reports | Workflow | Working | Export branded PDF reports with maps, volumes, survey changes, issues and field photos; a web page and JSON are also available. |
 | P13 | Design/BIM/Plan Overlays | Workflow | Working | Store project design overlays and render supported GeoJSON/Shapefile references on 2D maps. |
 | P14 | OneDrive Folder Task Intake | Workflow | Working | Create import tasks from a configured OneDrive-synced folder via the `onedriveintake` management command. |
 | P15 | Automated Monitoring Runs | Workflow | Working | Pair ready surveys, reuse or generate comparison products, attach AI-reviewed issues, snapshot a report, and publish through a client share. |

@@ -237,7 +237,7 @@
                                         {% trans "Baseline" %}: {{ run.baseline_task.name }}
                                         {% if run.published_at %} · {% trans "Published" %} {{ run.published_at|date:"Y-m-d H:i" }}{% endif %}
                                     </div>
-                                    <a class="portal-btn" href="{% url 'api_client_monitoring_run_report' share.token run.id %}?format=html">
+                                    <a class="portal-btn" href="{% url 'api_client_monitoring_run_report' share.token run.id %}?format=pdf">
                                         {% trans "Open monitoring report" %}
                                     </a>
                                 </li>

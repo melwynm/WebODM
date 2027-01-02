@@ -535,7 +535,7 @@ class ProjectListItem extends React.Component {
   }
 
   viewProgressReport = () => {
-    window.open(`/api/projects/${this.state.data.id}/reports/progress?format=html`, "_blank", "noopener");
+    window.open(`/api/projects/${this.state.data.id}/reports/progress?format=pdf`, "_blank", "noopener");
   }
 
   handleImportTask = () => {

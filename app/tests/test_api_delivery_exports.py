@@ -65,6 +65,7 @@ class TestProjectDeliveryExportApi(BootTestCase):
             names = set(bundle.namelist())
             self.assertIn("manifest.json", names)
             self.assertIn("progress_report.json", names)
+            self.assertTrue(bundle.read("project_report.pdf").startswith(b"%PDF"))
             self.assertIn("commercial_readiness.json", names)
             self.assertIn("commercial_disclaimers.md", names)
             self.assertIn("issues.json", names)

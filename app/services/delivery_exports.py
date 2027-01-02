@@ -7,6 +7,7 @@ from zipstream.ng import ZipStream
 
 from app.services.commercial_readiness import build_project_commercial_readiness
 from app.services.project_reports import build_project_progress_report
+from app.services.report_pdf import render_progress_report_pdf
 from nodeodm import status_codes
 
 
@@ -66,7 +67,7 @@ def _task_asset_folder(task):
     return "{}-{}".format(task.id, safe_bundle_name(task.name, "task"))
 
 
-def build_project_delivery_bundle(project, template=None):
+def build_project_delivery_bundle(project, template=None, client_name=""):
     """
     Returns the file name, a stream with the ZIP content and the manifest.
     Orthophotos can be many gigabytes, so files are read while the bundle is
@@ -97,6 +98,7 @@ def build_project_delivery_bundle(project, template=None):
     }
 
     bundle = ZipStream(sized=True)
+    bundle.add(render_progress_report_pdf(project, report, client_name=client_name), "project_report.pdf")
     bundle.add(_json_bytes(report), "progress_report.json")
     bundle.add(_json_bytes(readiness), "commercial_readiness.json")
     bundle.add(_json_bytes({"results": issues}), "issues.json")
