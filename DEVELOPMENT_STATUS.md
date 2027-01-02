@@ -19,6 +19,15 @@ This file tracks the current state of this fork so future work can start from th
 
 ## Recently Completed
 
+### Design Comparison for Construction (2027-01-02)
+
+- Design overlays accept DXF drawings: the server reads them with GDAL and makes a GeoJSON for the map, with layers, colors, texts and heights. New fields `epsg`, `map_file` and `details` on `ProjectDesignOverlay` (migration 0065), new route `design-overlays/<id>/map/`
+- Measuring tool: `Compare with design` gives cut, fill and net volumes of an area against a design surface, with a cut/fill map and CSV; `Elevation profile` draws DSM, DTM and design along a line
+- Ellipsoidal survey heights can be converted to sea level with the bundled EGM96 geoid (`app/services/geoid.py`); the panel warns when heights seem to use different references
+- Code: `app/services/design_drawings.py`, `app/services/design_surfaces.py`, `coreplugins/measure/design.py`, `coreplugins/measure/public/TerrainPanel.jsx`
+- Not supported: DWG, binary DXF, MESH and 3DSOLID entities, LandXML
+- Tests: `app/tests/test_design_comparison.py`, `app/static/app/js/tests/measureTerrain.test.js`
+
 ### Trustworthy Volumes and Saved Measurements (2027-01-02)
 
 - The measuring tool no longer nets heaps against hollows: a polygon shows the volume above the base (cut), below the base (fill) and the net, instead of one number where 10 m³ above and 4 m³ below read as 6 m³ (`coreplugins/measure/volume.py`)
@@ -26,6 +35,15 @@ This file tracks the current state of this fork so future work can start from th
 - Terrain comparison (DSM/DTM delta) leaves height differences at or under a noise limit out of the fill, cut and net volumes. The limit is 0.05 in elevation units by default, set with `WO_MONITORING_NOISE_THRESHOLD`. The unfiltered totals stay in the stats as `raw_*`, with `changed_area` and `compared_area`. The monitoring cache version is 4, so existing comparisons are generated again when opened
 - Measurements can be saved with a project and are drawn on the map again at the next visit: model `ProjectMeasurement` (migration 0064), API `/api/projects/<id>/measurements/`, always stored in meters, square meters, cubic meters and tonnes
 - Tests: `app/tests/test_api_project_measurements.py`, `app/static/app/js/tests/measureVolumes.test.js`
+
+### Hidden Features Added to the Interface (2026-12-31)
+
+- Project `Delivery` panel: commercial readiness checks and sign-off, report type, delivery ZIP, and client links (create, copy, change, turn off, delete)
+- Project `Overlays` panel: upload, download, and delete design overlays; project `Issues` panel: edit and delete issues
+- Task `Check files` shows the 3D model asset check; the Geometry Correction button appears on completed tasks and lists the corrected files
+- Operations page: security review, production check, and demo project creation
+- The delivery ZIP is streamed instead of being built in memory
+- Task rows and the Operations page are readable in the dark theme
 
 ### Map Measuring Tools and Monitor Panel (2026-12-31)
 

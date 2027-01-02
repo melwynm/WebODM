@@ -1,6 +1,7 @@
 from app.plugins import MountPoint
 from app.plugins import PluginBase
 from .api import TaskVolume, TaskVolumeResult
+from .design import TaskDesignComparison, TaskElevationProfile
 
 class Plugin(PluginBase):
     def include_js_files(self):
@@ -13,4 +14,6 @@ class Plugin(PluginBase):
         return [
             MountPoint('task/(?P<pk>[^/.]+)/volume$', TaskVolume.as_view()),
             MountPoint('task/(?P<pk>[^/.]+)/volume/get/(?P<celery_task_id>.+)$', TaskVolumeResult.as_view()),
+            MountPoint('task/(?P<pk>[^/.]+)/design/compare$', TaskDesignComparison.as_view()),
+            MountPoint('task/(?P<pk>[^/.]+)/profile$', TaskElevationProfile.as_view()),
         ]

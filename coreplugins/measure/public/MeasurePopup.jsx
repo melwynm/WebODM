@@ -8,6 +8,7 @@ import { systems, unitSystem, getUnitSystem } from 'webodm/classes/Units';
 import $ from 'jquery';
 import L from 'leaflet';
 import { PointEditor, measure } from './editing';
+import { openTerrainPanel, refreshTerrainPanel } from './TerrainPanel';
 import { parseVolume, parseDensity, tonnage, formatTonnes, measurementPayload } from './volumes';
 
 const dms = (coordinate, positive, negative) => {
@@ -95,6 +96,18 @@ export default class MeasurePopup extends React.Component {
 
     resultFeature.openPopup(resultFeature.getBounds ? resultFeature.getBounds().getCenter() : resultFeature.getLatLng());
     this.calculateVolume();
+    refreshTerrainPanel(resultFeature);
+  }
+
+  openTerrain = e => {
+    e.preventDefault();
+    this.props.resultFeature.closePopup();
+    openTerrainPanel({
+      map: this.props.map,
+      feature: this.props.resultFeature,
+      task: this.state.task,
+      projectId: this.projectId()
+    });
   }
 
   componentDidMount(){
@@ -371,6 +384,8 @@ export default class MeasurePopup extends React.Component {
         {error && <p>{_("Volume:")} <span className={"error theme-background-failed " + (error.length > 200 ? 'long' : '')}>{error}</span></p>}
         <a href="#" onClick={this.handleEditPoints} className="export-measurements edit-points"><i className="fa fa-draw-polygon"></i> {featureType == "Point" ? _("Move point") : _("Edit points")}</a>
         <a href="#" onClick={this.exportMeasurement} className="export-measurements"><i className="fa fa-download"></i> {_("Export to GeoJSON")}</a>
+        {this.state.task && featureType == "Polygon" && <a href="#" onClick={this.openTerrain} className="export-measurements compare-design"><i className="fa fa-layer-group"></i> {_("Compare with design")}</a>}
+        {this.state.task && featureType == "LineString" && <a href="#" onClick={this.openTerrain} className="export-measurements elevation-profile"><i className="fa fa-chart-area"></i> {_("Elevation profile")}</a>}
         {canSave && <a href="#" onClick={this.handleSave} className="export-measurements save-measurement">
             <i className={saving ? "fa fa-cog fa-spin" : "fa fa-save"}></i> {savedMeasurement ? (savedStale ? _("Save changes") : _("Rename")) : _("Save to project")}
           </a>}

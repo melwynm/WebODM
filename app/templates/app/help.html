@@ -186,7 +186,7 @@
                     <span class="help-card__category">{% trans "Review" %}</span>
                     <h3>{% trans "Add field photos and design overlays" %}</h3>
                     <p>{% trans "Place site evidence on the map and compare the surveyed condition with a drawing or plan." %}</p>
-                    <ol><li>{% trans "Add field photos with location and notes to the project." %}</li><li>{% trans "Upload a supported plan or image overlay and align it to known points." %}</li><li>{% trans "Adjust visibility and opacity while reviewing the latest survey." %}</li></ol>
+                    <ol><li>{% trans "Add field photos with location and notes to the project." %}</li><li>{% trans "Click Overlays on the project and upload a GeoJSON or zipped Shapefile plan." %}</li><li>{% trans "Open the map and turn the overlay on in the layer list while reviewing the latest survey." %}</li></ol>
                 </div>
             </article>
 
@@ -220,13 +220,13 @@
                 </div>
             </article>
 
-            <article id="deliver" class="help-card" data-help-item data-help-search="report pdf stakeholder export download orthophoto geotiff laz las obj dsm dtm contour deliver">
+            <article id="deliver" class="help-card" data-help-item data-help-search="delivery zip package checklist readiness sign-off report pdf stakeholder export download orthophoto geotiff laz las obj dsm dtm contour deliver">
                 <div class="help-card__icon"><i class="fa fa-file-export" aria-hidden="true"></i></div>
                 <div class="help-card__body">
                     <span class="help-card__category">{% trans "Deliver" %}</span>
                     <h3>{% trans "Build reports and export deliverables" %}</h3>
                     <p>{% trans "Package maps, measurements, issues, and processing outputs for the people who need them." %}</p>
-                    <ol><li>{% trans "Open Report to select the content and audience." %}</li><li>{% trans "Verify dates, units, coordinate system, captions, and issue status." %}</li><li>{% trans "Download the report or task assets in the format required by the next tool." %}</li></ol>
+                    <ol><li>{% trans "Open Report to select the content and audience." %}</li><li>{% trans "Verify dates, units, coordinate system, captions, and issue status." %}</li><li>{% trans "Click Delivery on the project to run the readiness checks, sign off, and download the report and files as one ZIP." %}</li></ol>
                     <a class="help-card__link" href="{% url 'dashboard' %}">{% trans "Choose a project" %} <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                 </div>
             </article>
@@ -237,7 +237,7 @@
                     <span class="help-card__category">{% trans "Deliver" %}</span>
                     <h3>{% trans "Share with clients and reviewers" %}</h3>
                     <p>{% trans "Give stakeholders focused access to a project, map, or model without exposing administration tools." %}</p>
-                    <ol><li>{% trans "Choose the project or task and create the appropriate share or client portal link." %}</li><li>{% trans "Open the link in a private browser to verify exactly what the recipient can see." %}</li><li>{% trans "Revoke or replace access when the review period ends." %}</li></ol>
+                    <ol><li>{% trans "Click Delivery on the project and create a client link with a name, access level, and end date." %}</li><li>{% trans "Open the link in a private browser to verify exactly what the recipient can see." %}</li><li>{% trans "Turn off or delete the link in the same place when the review period ends." %}</li></ol>
                 </div>
             </article>
 
@@ -297,13 +297,13 @@
                 </div>
             </article>
 
-            <article class="help-card" data-help-item data-help-search="operations production readiness audit security backup feature validation onedrive intake admin">
+            <article class="help-card" data-help-item data-help-search="demo sample projects operations production readiness audit security backup feature validation onedrive intake admin">
                 <div class="help-card__icon"><i class="fa fa-shield-alt" aria-hidden="true"></i></div>
                 <div class="help-card__body">
                     <span class="help-card__category">{% trans "Administrator" %}</span>
                     <h3>{% trans "Validate production readiness" %}</h3>
                     <p>{% trans "Use operational audits and feature validation records to keep the installation dependable." %}</p>
-                    <ol><li>{% trans "Open Operations and resolve failed or warning checks." %}</li><li>{% trans "Record feature verification evidence after meaningful changes." %}</li><li>{% trans "Verify backups, restore procedures, access controls, and free capacity regularly." %}</li></ol>
+                    <ol><li>{% trans "Open Operations, run the security review and production check, and resolve failed or warning checks." %}</li><li>{% trans "Record feature verification evidence after meaningful changes." %}</li><li>{% trans "Verify backups, restore procedures, access controls, and free capacity regularly." %}</li></ol>
                     <div class="help-card__actions"><a class="help-card__link" href="{% url 'operations' %}">{% trans "Operations" %}</a><a class="help-card__link" href="{% url 'feature_validations' %}">{% trans "Feature Validation" %}</a></div>
                 </div>
             </article>

@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 
-SUPPORTED_MAP_EXTENSIONS = ('.geojson', '.json', '.zip')
+SUPPORTED_MAP_EXTENSIONS = ('.geojson', '.json', '.zip', '.dxf')
 
 
 def design_overlay_upload_path(overlay, filename):
@@ -17,7 +17,7 @@ def design_overlay_upload_path(overlay, filename):
 def validate_design_overlay_file(value):
     ext = os.path.splitext(value.name or '')[1].lower()
     if ext not in SUPPORTED_MAP_EXTENSIONS:
-        raise ValidationError(_("Design overlays must be GeoJSON (.geojson/.json) or zipped Shapefiles (.zip)."))
+        raise ValidationError(_("Design overlays must be DXF drawings (.dxf), GeoJSON (.geojson/.json) or zipped Shapefiles (.zip)."))
 
 
 class ProjectDesignOverlay(models.Model):
@@ -26,6 +26,9 @@ class ProjectDesignOverlay(models.Model):
     description = models.TextField(default='', blank=True)
     file = models.FileField(upload_to=design_overlay_upload_path, validators=[validate_design_overlay_file])
     source_filename = models.CharField(max_length=255, default='', blank=True)
+    epsg = models.PositiveIntegerField(blank=True, null=True, help_text=_("Coordinate system of the file (EPSG code), for files that don't have their own such as DXF"))
+    map_file = models.FileField(upload_to=design_overlay_upload_path, blank=True, editable=False, help_text=_("GeoJSON made from the file, for files the browser can't read"))
+    details = models.JSONField(default=dict, blank=True, editable=False, help_text=_("Layers, heights and position found in the file"))
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='created_design_overlays', on_delete=models.PROTECT)
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)

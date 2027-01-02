@@ -217,6 +217,15 @@
         z-index: 1000;
     }
 
+    .design-overlay-text span{
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-shadow: 0 0 2px #000, 0 0 3px #000;
+        transform: translateY(-50%);
+    }
+
     .leaflet-control-add-overlay{
         z-index: 999;
     }
